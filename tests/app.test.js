@@ -449,3 +449,54 @@ test('background: fade is saved, and a full storage does not throw from the slid
   assert.doesNotThrow(() => a.run('saveFade(60)'));
   assert.equal(a.stored('bgFade'), 55);
 });
+
+// ── Learning the big lifts ───────────────────────────────────
+test('learn: every guide and every variation is a library exercise, so it can be swapped in', () => {
+  const a = loadApp();
+  const library = a.get('LIBRARY');
+  for (const [name, guide] of Object.entries(a.get('LEARN'))) {
+    assert.ok(library[name], `LEARN ${name}`);
+    assert.ok(guide.learn.length >= 2, `${name} practice tips`);
+    assert.ok(guide.variations.length >= 2, `${name} variations`);
+    for (const v of guide.variations) {
+      assert.ok(library[v.name], `${name} → ${v.name}`);
+      assert.notEqual(v.name, name);
+      assert.ok(v.why, `${name} → ${v.name} says what it changes`);
+    }
+  }
+});
+
+test('learn: the guide shows cues, practice tips and variations, and plain cues elsewhere', () => {
+  const { app } = loadApp();
+  const squat = app.guideHTML('Barbell Back Squat');
+  assert.match(squat, /Practising it/);
+  assert.match(squat, /Heels-Elevated Goblet Squat/);
+  assert.equal(app.guideSummary('Barbell Back Squat'), 'Technique, practice & variations');
+  assert.doesNotMatch(app.guideHTML('Leg Extension'), /Variations/);
+  assert.equal(app.guideSummary('Leg Extension'), 'Technique cues');
+  assert.equal(app.guideHTML('Not An Exercise'), '');
+});
+
+test('barbell basics: the barbell lifts carry no restriction warning there, but still do in re-entry', () => {
+  const { app } = loadApp();
+  for (const lift of ['Barbell Back Squat', 'Barbell Deadlift', 'Barbell Overhead Press', 'Front Squat', 'Sumo Deadlift']) {
+    assert.equal(app.restrictionWarning(lift, 'bb-v1'), '', lift);
+    assert.match(app.restrictionWarning(lift, 'ul-v3'), /PhysioFlex review/, lift);
+  }
+  assert.doesNotMatch(app.libraryOptionsHTML('bb-v1'), /after review/);
+  assert.match(app.libraryOptionsHTML('ul-v3'), /Front Squat \(after review\)/);
+});
+
+test('barbell basics: squats, deadlifts and the standing press keep their symptom check', () => {
+  const a = loadApp({ program: 'bb-v1' });
+  const all = Object.keys(a.get('PROGRAMS')['bb-v1'].sessions)
+    .flatMap(key => plain(a.app.getExercisesFor('bb-v1', key, 0, 1)));
+  const checked = all.filter(e => e.gated).map(e => e.name);
+  for (const lift of ['Barbell Back Squat', 'Barbell RDL', 'Barbell Deadlift', 'Front Squat', 'Barbell Overhead Press']) {
+    assert.ok(checked.includes(lift), lift);
+  }
+  assert.ok(!checked.includes('Barbell Bench Press'));
+  // Each session opens with its main barbell lift
+  assert.deepEqual(['lowerA', 'upperA', 'lowerB', 'upperB'].map(k => names(a, 'bb-v1', k, 0, 1)[0]),
+    ['Barbell Back Squat', 'Barbell Bench Press', 'Barbell Deadlift', 'Barbell Overhead Press']);
+});

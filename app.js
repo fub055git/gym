@@ -43,6 +43,55 @@ const LIBRARY = {
     'Soft knees, hips back, bar slides down the thighs.',
     'Stop where the back would round, usually between the knee and mid-shin.',
     'Drive the hips through to stand. No lean back at the top.'] },
+  // Squat and hinge variations: see LEARN for what each one shifts the work to
+  'Heels-Elevated Goblet Squat': { area: 'Legs', compound: true, report: true, reps: '8–10', cues: [
+    'Heels on a pair of small plates (about 1–2 cm) or a squat wedge, balls of the feet on the floor.',
+    'Same goblet hold: bell at the chest, elbows under it, ribs down.',
+    'Let the knees travel well forward over the toes; the torso stays more upright than a flat-foot squat.',
+    'Depth rule unchanged: stop before the pelvis starts to tuck under.'] },
+  'Paused Goblet Squat': { area: 'Legs', compound: true, report: true, reps: '5–8', cues: [
+    'Normal goblet squat, 2–3 s on the way down.',
+    'Hold the bottom for 2–3 s without relaxing: braced, knees pushed out, chest tall.',
+    'Stand from a dead stop, no bounce. Use a lighter bell than your normal goblet squat.'] },
+  'Wide-Stance Goblet Squat': { area: 'Legs', compound: true, report: true, reps: '8–10', cues: [
+    'Feet wider than the shoulders, toes turned out about 30–45°.',
+    'Push the knees out in line with the toes and sit straight down between the legs.',
+    'The torso stays upright and the knees bend less, so depth often comes easier.',
+    'Same depth rule: stop before the pelvis tucks.'] },
+  'Paused Back Squat': { area: 'Legs', compound: true, report: true, restricted: true, rest: 180, reps: '3–5', cues: [
+    'Set up exactly like the back squat, safeties just below your bottom position.',
+    'Down over 2–3 s, then hold 2 s at the bottom while staying tight: brace held, knees out.',
+    'Drive up from the dead stop. Lighter than your normal squat once weight goes on.'] },
+  'Barbell Box Squat': { area: 'Legs', compound: true, report: true, restricted: true, rest: 150, reps: '5', cues: [
+    'Box or bench behind you at the height where your pelvis stays untucked; safeties just below it.',
+    'Push the hips back and sit down to the box under control. Touch it lightly; don\'t relax or rock on it.',
+    'Shins stay more vertical than a normal squat. Drive up through the whole foot.',
+    'Lower the box only once the reps at this height all look the same.'] },
+  'Front Squat': { area: 'Legs', compound: true, report: true, restricted: true, rest: 150, reps: '5', cues: [
+    'Bar on the front of the shoulders, touching the throat, elbows high and forward. Fingertips under the bar, or arms crossed if the wrists won\'t allow it.',
+    'Brace, then sit straight down; the torso stays upright and the elbows stay up.',
+    'If the elbows drop, the bar rolls forward: that ends the set.',
+    'Knees travel forward over the toes. Same depth rule: stop before the pelvis tucks.'] },
+  'Block Pull': { area: 'Legs', compound: true, report: true, restricted: true, rest: 150, reps: '5', cues: [
+    'Bar on blocks or rack pins at about knee height.',
+    'Hinge to the bar with a flat back, shins close to vertical, lats tight.',
+    'Push the floor away and drive the hips forward to stand tall. No lean back.',
+    'Lower it to the blocks with the hips going back first.'] },
+  'Trap Bar Deadlift': { area: 'Legs', compound: true, report: true, restricted: true, rest: 150, reps: '5', cues: [
+    'Stand in the middle of the hex bar, handles in line with the middle of your feet.',
+    'Hips lower and chest taller than a straight-bar deadlift; arms long.',
+    'Brace, then push the floor away: hips and shoulders rise together.',
+    'Stand tall without leaning back, then sit back down the same path.'] },
+  'Sumo Deadlift': { area: 'Legs', compound: true, report: true, restricted: true, rest: 180, reps: '5', cues: [
+    'Feet wide, toes turned out, shins close to the bar; grip inside the knees, arms hanging straight.',
+    'Push the knees out over the toes and bring the hips in close to the bar, chest tall.',
+    'Take the slack out of the bar, brace, then spread the floor apart with your feet as you stand.',
+    'Finish with the glutes, not by leaning back.'] },
+  'B-Stance Dumbbell RDL': { area: 'Legs', compound: true, report: true, unilateral: true, reps: '8–10 per side', cues: [
+    'Front foot flat; back foot\'s toes beside the front heel, for balance only. Most of the weight stays on the front leg.',
+    'Dumbbells close to the front leg, then hinge back with a flat back.',
+    'Stop where the back would round or the hips start to twist. Stand by driving the front hip forward.',
+    'Left side first; it sets the weight.'] },
   'Leg Press': { area: 'Legs', compound: true, reps: '10–12', cues: [
     'Feet hip-width in the middle of the platform, whole foot flat.',
     'Lower under control until just before the hips start to curl off the pad.',
@@ -120,6 +169,34 @@ const LIBRARY = {
     'Bench upright, back against it, feet flat, ribs down.',
     'Dumbbells at shoulder height, palms forward or slightly in.',
     'Press up and slightly in. If the lower back leaves the pad, it\'s too heavy.'] },
+  'Barbell Overhead Press': { area: 'Push', compound: true, report: true, restricted: true, rest: 150, reps: '5', cues: [
+    'Bar from a rack at upper-chest height, hands just outside the shoulders, forearms vertical.',
+    'Squeeze the glutes and brace: ribs down, no leaning back.',
+    'Tuck the chin back, press the bar straight up past the face, then bring the head through so the bar finishes over the middle of the foot.',
+    'Lower to the upper chest under control.'] },
+  'Half-Kneeling Landmine Press': { area: 'Push', compound: true, unilateral: true, reps: '8–10 per side', cues: [
+    'Bar end in a landmine or wedged in a corner. Kneel on the pressing side, other foot forward.',
+    'Squeeze the glute of the down knee, ribs down, torso tall.',
+    'Press up and forward along the bar\'s arc until the arm is long; let the shoulder blade reach a little at the top.',
+    'Left side first; it sets the weight.'] },
+  'Paused Bench Press': { area: 'Push', compound: true, rest: 150, reps: '3–5', cues: [
+    'Same setup as the bench press: eyes under the bar, blades back and down, feet planted. Safeties or a spotter.',
+    'Lower to the lower chest and hold it there, still, for 1–2 s while staying tight.',
+    'Press without heaving the chest up into the bar.'] },
+  'Close-Grip Bench Press': { area: 'Push', compound: true, rest: 120, reps: '6–8', cues: [
+    'Hands about shoulder-width, no narrower: very close grips strain the wrists.',
+    'Elbows tucked close to the sides; the bar touches slightly lower on the chest.',
+    'Same blade set and feet as the normal bench. Safeties or a spotter.'] },
+  'Incline Dumbbell Press': { area: 'Push', compound: true, reps: '8–10', cues: [
+    'Bench at about 30°; much steeper and it turns into a shoulder press.',
+    'Blades set against the bench, dumbbells over the upper chest.',
+    'Lower until the elbows are just below the bench line, then press up and slightly in.',
+    'Left side sets the weight.'] },
+  'Push-Up': { area: 'Push', compound: true, bodyweight: true, reps: '8–12', cues: [
+    'Hands just wider than the shoulders, body in one straight line from head to heels, glutes squeezed.',
+    'Lower the chest to just above the floor, elbows about 45° from the body.',
+    'Let the shoulder blades move: together at the bottom, spread at the top.',
+    'Can\'t do 8 good reps? Hands on a bench (incline push-up).'] },
   'Pec Deck': { area: 'Push', reps: '12–15', cues: [
     'Seat height so the handles are at chest level.',
     'Elbows slightly bent and fixed in that bend.',
@@ -179,6 +256,11 @@ const LIBRARY = {
     'Feet on the plate, knees soft, torso upright and still.',
     'Pull the handle to the lower ribs with the elbows close.',
     'Let the arms straighten without the torso rocking forward.'] },
+  'Straight-Arm Cable Pulldown': { area: 'Pull', reps: '12–15', cues: [
+    'Cable high with a straight bar or rope. Step back and hinge slightly at the hips, back flat.',
+    'Arms nearly straight; sweep the bar down to the thighs by squeezing the armpits.',
+    'Ribs stay down; don\'t arch the lower back to finish.',
+    'This is the "lats on" feeling that keeps a deadlift bar close to the legs.'] },
   'Face Pulls': { area: 'Pull', reps: '15', cues: [
     'Rope at forehead height, thumbs pointing back toward you.',
     'Pull to the forehead and separate the hands, elbows high.',
@@ -227,8 +309,237 @@ const LIBRARY = {
     'On your back, arms up, knees over the hips.',
     'Press the lower back into the floor and keep it there.',
     'Lower the opposite arm and leg slowly, breathing out as they go.'] },
+  'Bird Dog': { area: 'Core', unilateral: true, bodyweight: true, reps: '8 per side', cues: [
+    'Hands under the shoulders, knees under the hips, back flat as a table.',
+    'Reach the opposite arm and leg out long without the hips rotating or the back sagging.',
+    'Hold 2 s, return slowly, then the other side.'] },
+  'Side Plank': { area: 'Core', unilateral: true, bodyweight: true, reps: '20–30 s per side', cues: [
+    'Elbow under the shoulder, body in one line from head to feet.',
+    'Lift the hips and hold them high; don\'t let them sag or roll back.',
+    'Knees bent and stacked makes it easier. Left side first; log seconds in the reps box.'] },
 };
 const LIBRARY_AREAS = ['Legs', 'Push', 'Pull', 'Arms', 'Core'];
+
+// ── Learning the big lifts ───────────────────────────────────
+// For the barbell lifts and the lifts that lead to them: how to practise each one, and the variations
+// that shift the work somewhere else. Every variation is a library exercise, so it can be swapped in.
+const LEARN = {
+  'Goblet Squat': {
+    learn: [
+      'The best squat teacher there is: the weight in front keeps your torso upright and lets you sit down between the hips.',
+      'Use it as a warm-up before barbell squats too: 1–2 easy sets of 5.',
+      'Film from the side at hip height. The pelvis shouldn\'t tuck under at the bottom.'],
+    variations: [
+      { name: 'Heels-Elevated Goblet Squat', why: 'More quads and more knee bend. Easier to reach depth if your ankles are stiff, and keeps the torso more upright.' },
+      { name: 'Paused Goblet Squat', why: 'Control and confidence in the bottom position, with the bounce taken away.' },
+      { name: 'Wide-Stance Goblet Squat', why: 'More glutes and inner thighs, less knee bend. Often kinder to the knees.' }] },
+  'Barbell Back Squat': {
+    learn: [
+      'Practise often with the empty bar: a few sets of 5 at the start of a session teach more than one hard set.',
+      'Set up the same way every rep: hands, bar on the traps, big breath, brace, then go down.',
+      'Squat to a box at your depth to learn where the bottom is, then take the box away.',
+      'Film from the side: the bar should move in a straight line over the middle of the foot.',
+      'The cues are for high-bar (bar on top of the traps), which keeps you upright. Low-bar (a few cm lower, across the rear shoulders) leans you further forward and uses more hips and lower back. Leave it until high-bar is solid.'],
+    variations: [
+      { name: 'Paused Back Squat', why: 'Strength and control out of the bottom. Shows whether you can hold your position.' },
+      { name: 'Barbell Box Squat', why: 'The same depth every rep, more hips and hamstrings, less knee travel. A safe way to learn depth.' },
+      { name: 'Front Squat', why: 'More quads and upper back, a very upright torso, and less load through the lower back for the same effort.' },
+      { name: 'Heels-Elevated Goblet Squat', why: 'Lighter squat practice with a quad bias.' }] },
+  'Front Squat': {
+    learn: [
+      'Wrist, triceps and lat flexibility limit the rack position. Holding the empty bar in the rack for 20–30 s between sets helps.',
+      'If the fingertip grip hurts, cross your arms over the bar or loop lifting straps around it as handles.',
+      'The upright torso and brace you learn here clean up the back squat too.'],
+    variations: [
+      { name: 'Goblet Squat', why: 'The same upright pattern with a lighter, easier hold.' },
+      { name: 'Heels-Elevated Goblet Squat', why: 'Quad focus with the same upright torso.' }] },
+  'Barbell Deadlift': {
+    learn: [
+      'Start the bar at normal height. An empty bar on the floor sits about 20 cm lower than with full-size plates, which makes it a deeper pull. Use blocks, rack pins at mid-shin, or 5 kg bumper plates.',
+      'Learn the hinge first: dowel hip hinge, then the RDL, then the deadlift.',
+      'Treat every rep as a single: set up, brace, pull, stand, lower, reset. No bouncing reps off the floor.',
+      'Film from the side: the bar should travel straight up, close to the legs, over the middle of the foot.',
+      'Grip with both palms facing you while it\'s light. Leave the mixed grip (one palm each way) for later.'],
+    variations: [
+      { name: 'Block Pull', why: 'A shorter pull from knee height. Practise the flat-back position and the lockout with less to go wrong.' },
+      { name: 'Trap Bar Deadlift', why: 'More upright, with more quads. Usually easier on the lower back; a good main lift if your gym has one.' },
+      { name: 'Sumo Deadlift', why: 'A wide stance: more glutes and inner thighs, a more upright torso and a shorter bar path.' },
+      { name: 'Barbell RDL', why: 'Just the top half, started standing: hamstrings, glutes and the hinge itself.' }] },
+  'Barbell RDL': {
+    learn: [
+      'The RDL is the hinge; the deadlift is the hinge with the bar starting on the floor. Get this right and the deadlift is easy to learn.',
+      'Think hips back, not chest down. The range ends where the hamstrings stop the hips, not where the bar gets to.',
+      'Take 3 s on the way down. You\'ll feel the hamstrings load, and catch the back if it starts to round.'],
+    variations: [
+      { name: 'Dumbbell RDL', why: 'A lighter start, and the weights are easier to keep close.' },
+      { name: 'B-Stance Dumbbell RDL', why: 'Mostly one leg: more glutes, less load on the back, and it shows a left/right difference.' }] },
+  'Dumbbell RDL': {
+    learn: [
+      'Pattern first: the dowel hip hinge in the warm-up, then this.',
+      'The dumbbells drag along the thighs. If they drift forward, the lower back takes the load.'],
+    variations: [
+      { name: 'Barbell RDL', why: 'The next step: more total load, same pattern.' },
+      { name: 'B-Stance Dumbbell RDL', why: 'One leg at a time: more glute and balance work, and it shows left/right differences.' }] },
+  'Barbell Bench Press': {
+    learn: [
+      'Set up the same way every time: eyes under the bar, blades pulled back and down, a small natural arch, feet flat.',
+      'Use safeties just below chest height or a spotter. With the empty bar, practise the unrack and re-rack too.',
+      'Bar path: touch the lower chest, then press back up towards over the shoulders.',
+      'Pause a beat on the chest every rep while you learn. It stops the bounce and teaches you to stay tight.',
+      'A barbell hides a left/right difference. Keep some dumbbell pressing in the week so your left shoulder blade still has to hold its own.'],
+    variations: [
+      { name: 'Paused Bench Press', why: 'Control and drive off the chest; every rep has to be honest.' },
+      { name: 'Close-Grip Bench Press', why: 'More triceps and lockout strength.' },
+      { name: 'Incline Dumbbell Press', why: 'More upper chest and front shoulders, each arm working on its own.' },
+      { name: 'Dumbbell Bench Press (flat)', why: 'The same muscles with a freer shoulder path. Shows up a weaker side.' },
+      { name: 'Push-Up', why: 'Lets the shoulder blades move, building the upper-back control the bench relies on.' }] },
+  'Dumbbell Bench Press (flat)': {
+    learn: [
+      'Same shoulder-blade set as the barbell bench: it\'s the base for both.',
+      'Start lighter than you think. Steadying two dumbbells is the hard part at first.'],
+    variations: [
+      { name: 'Incline Dumbbell Press', why: 'More upper chest and front shoulders.' },
+      { name: 'Barbell Bench Press', why: 'Both arms on one bar: more total load, less steadying.' },
+      { name: 'Push-Up', why: 'Free shoulder blades and a full-body brace, no equipment.' }] },
+  'Barbell Overhead Press': {
+    learn: [
+      'Standing, this is a whole-body brace: tight glutes and abs stop the lower back arching. If it arches, the bar is too heavy.',
+      'Practise the head movement with the empty bar: the bar goes past the face, then the head comes forward under it.',
+      'Seated dumbbell and landmine presses build the same shoulders with less load on the spine. Keep them in while you learn this.'],
+    variations: [
+      { name: 'Seated Dumbbell Overhead Press', why: 'Back supported, no lower-back load, each arm working on its own.' },
+      { name: 'Half-Kneeling Landmine Press', why: 'An angled path that\'s easier on the shoulders and back, and trains the brace one side at a time.' },
+      { name: 'Arnold Press', why: 'Rotation through the press for more front shoulder. Your longest-cleared press.' }] },
+  'Seated Dumbbell Overhead Press': {
+    learn: [
+      'Builds pressing strength before the standing barbell press, with the back supported.',
+      'Ribs down the whole set; the lower back arching off the pad means the weight is too heavy.'],
+    variations: [
+      { name: 'Barbell Overhead Press', why: 'Standing: the full lift, with the whole-body brace added.' },
+      { name: 'Half-Kneeling Landmine Press', why: 'Easier on the shoulders, trains the brace one side at a time.' },
+      { name: 'Arnold Press', why: 'More front shoulder through the rotation.' }] },
+
+  // The variations themselves
+  'Heels-Elevated Goblet Squat': {
+    learn: [
+      'Keep the lift low: 1–2 cm is plenty. Higher just tips you onto the toes.',
+      'Handy for learning depth while stiff ankles hold you back. Keep up the ankle work so you don\'t need it forever.'],
+    variations: [
+      { name: 'Goblet Squat', why: 'Flat feet: the work shared more evenly between hips and quads.' },
+      { name: 'Front Squat', why: 'The barbell version of the same upright, quad-heavy squat.' }] },
+  'Paused Goblet Squat': {
+    learn: [
+      'Count the pause ("one-thousand, two-thousand") so it doesn\'t shrink as the set goes on.',
+      'Breathe in and brace at the top, hold it through the pause, breathe out once you\'re standing.'],
+    variations: [
+      { name: 'Goblet Squat', why: 'The normal version, without the pause.' },
+      { name: 'Paused Back Squat', why: 'The same drill with the barbell.' }] },
+  'Wide-Stance Goblet Squat': {
+    learn: [
+      'Find your width: the stance where you sit deepest with a flat back.',
+      'If the knees cave in, the stance is too wide.'],
+    variations: [
+      { name: 'Goblet Squat', why: 'Narrower: more knee bend and more quads.' },
+      { name: 'Sumo Deadlift', why: 'The hinge with the same wide stance.' }] },
+  'Paused Back Squat': {
+    learn: [
+      'Best once the normal back squat looks the same every rep: the pause shows up any looseness at the bottom.',
+      'Keep it honest: two full seconds, and no little bounce before you stand.'],
+    variations: [
+      { name: 'Barbell Back Squat', why: 'The normal version, without the pause.' },
+      { name: 'Paused Goblet Squat', why: 'A lighter version of the same drill.' }] },
+  'Barbell Box Squat': {
+    learn: [
+      'Note the box height, and lower it a little at a time while your depth stays clean.',
+      'Stand up without rocking forward first. If you need to rock, the box is too low.'],
+    variations: [
+      { name: 'Barbell Back Squat', why: 'No box: you control the depth yourself.' },
+      { name: 'Paused Back Squat', why: 'The same stop at the bottom, without the box to sit on.' }] },
+  'Block Pull': {
+    learn: [
+      'Lower the blocks over the weeks until the bar starts at normal deadlift height.',
+      'Use it to rehearse the top half: lats tight, hips through, standing tall without leaning back.'],
+    variations: [
+      { name: 'Barbell Deadlift', why: 'The full pull from normal height.' },
+      { name: 'Barbell RDL', why: 'The same top half, lowered and lifted without setting the bar down.' }] },
+  'Trap Bar Deadlift': {
+    learn: [
+      'Most hex bars have high and low handles. The high handles shorten the pull; start there if the bottom is hard to hold.',
+      'It\'s part squat, part deadlift, so it teaches pushing the floor away with the legs.'],
+    variations: [
+      { name: 'Barbell Deadlift', why: 'The straight bar: more hips and back, the bar out in front.' },
+      { name: 'Sumo Deadlift', why: 'Also upright, with more glutes and inner thighs.' }] },
+  'Sumo Deadlift': {
+    learn: [
+      'Stance width is personal: start just outside the shoulders and widen slowly until the shins stay vertical.',
+      'Hip flexibility limits it. Clamshells and an inner-thigh stretch in the warm-up help.'],
+    variations: [
+      { name: 'Barbell Deadlift', why: 'Narrow stance: more hamstrings and back.' },
+      { name: 'Wide-Stance Goblet Squat', why: 'The same wide stance as a squat, lighter.' }] },
+  'B-Stance Dumbbell RDL': {
+    learn: [
+      'Start with one light dumbbell on the working side until the balance comes.',
+      'Keep the hips square to the floor. If one side lifts or opens, shorten the range.'],
+    variations: [
+      { name: 'Dumbbell RDL', why: 'Both legs: more load, less balance.' },
+      { name: 'Barbell RDL', why: 'Both legs with the bar.' }] },
+  'Paused Bench Press': {
+    learn: [
+      'Stay tight through the pause: blades and feet don\'t move while the bar sits on the chest.',
+      'Powerlifting competitions use this pause, so it\'s the honest test of pressing off the chest.'],
+    variations: [
+      { name: 'Barbell Bench Press', why: 'A touch-and-go rep, no pause.' },
+      { name: 'Close-Grip Bench Press', why: 'More triceps and lockout.' }] },
+  'Close-Grip Bench Press': {
+    learn: [
+      'Do it after the main bench, lighter. It builds the triceps that finish the press.',
+      'Elbows come in, but the wrists stay stacked over the elbows.'],
+    variations: [
+      { name: 'Barbell Bench Press', why: 'A wider grip: more chest.' },
+      { name: 'Cable Tricep Pushdown', why: 'Triceps on their own, with no load on the shoulder.' }] },
+  'Incline Dumbbell Press': {
+    learn: [
+      'Keep the incline low (about 30°) to keep it a chest press. Steeper turns it into a shoulder press.',
+      'Lower slowly. The stretch at the bottom is where dumbbells beat the bar.'],
+    variations: [
+      { name: 'Dumbbell Bench Press (flat)', why: 'Flat: more of the middle and lower chest.' },
+      { name: 'Barbell Bench Press', why: 'Both arms on one bar, more total load.' }] },
+  'Push-Up': {
+    learn: [
+      'Hands on something higher makes it easier (a bench, then a box). Go lower over the weeks until you reach the floor.',
+      'Film from the side: head, hips and heels in one line. Sagging hips mean the brace has gone.'],
+    variations: [
+      { name: 'Dumbbell Bench Press (flat)', why: 'Lying down with added weight; shoulder blades pinned.' },
+      { name: 'Barbell Bench Press', why: 'The loaded version of the same press.' }] },
+  'Half-Kneeling Landmine Press': {
+    learn: [
+      'No landmine? Wedge the bar end into a corner, with a towel around it to protect the wall.',
+      'Kneeling takes the legs and lower back out, so it shows whether the press comes from the shoulder or from leaning.'],
+    variations: [
+      { name: 'Seated Dumbbell Overhead Press', why: 'Straight overhead, back supported.' },
+      { name: 'Barbell Overhead Press', why: 'Standing, straight overhead, both arms.' }] },
+  'Straight-Arm Cable Pulldown': {
+    learn: [
+      'Keep it light: it teaches a feeling, not strength.',
+      'Before each deadlift set, make the same armpit squeeze on the bar.'],
+    variations: [
+      { name: 'Lat Pulldown', why: 'Adds the elbow bend for more lat and upper-back strength.' },
+      { name: 'Face Pulls', why: 'The rear shoulders and the muscles between the blades.' }] },
+  'Bird Dog': {
+    learn: [
+      'Balance a light object on your lower back. If it slides off, the hips are rotating.',
+      'Slower is harder, and better. Breathe out as you reach.'],
+    variations: [
+      { name: 'Dead Bug', why: 'The same anti-rotation brace, lying on your back.' },
+      { name: 'Side Plank', why: 'The sides of the trunk, held still.' }] },
+  'Side Plank': {
+    learn: [
+      'Build the time slowly: add 5 s a side once the last 5 s are still steady.',
+      'Left side first, and keep the right to the same time.'],
+    variations: [
+      { name: 'Bird Dog', why: 'Anti-rotation on hands and knees.' },
+      { name: 'Pallof Press', why: 'Anti-rotation standing, against a cable.' }] },
+};
 
 // Flags an exercise gets from the library, for one added or swapped in, or a custom one
 function libraryFlags(name) {
@@ -236,11 +547,13 @@ function libraryFlags(name) {
   return { probe: !!lib.probe, gated: lib.report ? 1 : 0, unilateral: !!lib.unilateral, bodyweight: !!lib.bodyweight };
 }
 
-// <option>s for every library exercise, grouped by area
-function libraryOptionsHTML() {
+// <option>s for every library exercise, grouped by area. Barbell squats, hinges and standing presses
+// are marked as waiting for the review, except in a program built around them.
+function libraryOptionsHTML(program = programId) {
+  const held = n => LIBRARY[n].restricted && !(PROGRAMS[program] && PROGRAMS[program].barbell);
   return '<option value="">Pick from all exercises…</option>' + LIBRARY_AREAS.map(area => `
     <optgroup label="${area}">${Object.keys(LIBRARY).filter(n => LIBRARY[n].area === area)
-      .map(n => `<option value="${esc(n)}">${esc(n)}${LIBRARY[n].restricted ? ' (after review)' : ''}</option>`).join('')}</optgroup>`).join('');
+      .map(n => `<option value="${esc(n)}">${esc(n)}${held(n) ? ' (after review)' : ''}</option>`).join('')}</optgroup>`).join('');
 }
 
 
@@ -259,6 +572,8 @@ const DRILLS = {
   'Ankle Circles': { reps: '10 each direction per foot', notes: 'Ankle dorsiflexion is the usual limit on knee-bending depth. Prep it before the lift that needs it.' },
   'Bodyweight Box Squat': { reps: '8 reps', notes: 'Sit back to the same box or bench you goblet squat to, tap, stand. Check the pelvis stays untucked at that height before any weight goes in your hands.' },
   'Hip Hinge Wall Tap': { reps: '8 reps', notes: 'Stand a foot from a wall, push the hips back to tap it, spine neutral, stand tall. Grooves the hinge before the RDL.' },
+  'Dowel Hip Hinge': { reps: '8 reps', notes: 'A dowel or broomstick along the spine, touching the back of the head, upper back and tailbone. Push the hips back; if one of the three points comes off, the back has moved. Grooves the deadlift and RDL position.' },
+  'Brace Breathing': { reps: '5 breaths', notes: 'Hands around the waist. Breathe in through the nose so the belly and sides push out into the hands, then tighten as if about to be poked. Rehearses the brace for squats, deadlifts and standing presses.' },
 };
 
 // Which drills prep which lift
@@ -281,9 +596,27 @@ const PREP = {
   'Seated Calf Raise': ['Ankle Circles'],
   'Pallof Press': ['Dead Bug'],
   // Lifts that only come in through Add, Swap or a custom exercise
-  'Barbell Back Squat': ['Ankle Circles', 'Bodyweight Box Squat', 'Glute Bridge (bodyweight)'],
-  'Barbell Deadlift': ['Hip Hinge Wall Tap', 'Glute Bridge (bodyweight)'],
-  'Barbell RDL': ['Hip Hinge Wall Tap', 'Glute Bridge (bodyweight)'],
+  // Three, not four: the warm-up holds 6 drills, and the RDL after it needs room for the dowel hinge
+  'Barbell Back Squat': ['Brace Breathing', 'Ankle Circles', 'Bodyweight Box Squat'],
+  'Barbell Deadlift': ['Dowel Hip Hinge', 'Brace Breathing', 'Glute Bridge (bodyweight)'],
+  'Barbell RDL': ['Dowel Hip Hinge', 'Hip Hinge Wall Tap', 'Glute Bridge (bodyweight)'],
+  'Heels-Elevated Goblet Squat': ['Ankle Circles', 'Bodyweight Box Squat'],
+  'Paused Goblet Squat': ['Ankle Circles', 'Bodyweight Box Squat', 'Glute Bridge (bodyweight)'],
+  'Wide-Stance Goblet Squat': ['Clamshell', 'Bodyweight Box Squat'],
+  'Paused Back Squat': ['Brace Breathing', 'Ankle Circles', 'Bodyweight Box Squat'],
+  'Barbell Box Squat': ['Brace Breathing', 'Bodyweight Box Squat', 'Glute Bridge (bodyweight)'],
+  'Front Squat': ['Brace Breathing', 'Ankle Circles', 'Thoracic Extension over Foam Roller or Chair Back'],
+  'Block Pull': ['Dowel Hip Hinge', 'Brace Breathing'],
+  'Trap Bar Deadlift': ['Brace Breathing', 'Dowel Hip Hinge', 'Glute Bridge (bodyweight)'],
+  'Sumo Deadlift': ['Brace Breathing', 'Clamshell', 'Dowel Hip Hinge'],
+  'B-Stance Dumbbell RDL': ['Dowel Hip Hinge', 'Glute Bridge (bodyweight)'],
+  'Barbell Overhead Press': ['Brace Breathing', 'Shoulder CARs', 'Scapular Wall Slides'],
+  'Half-Kneeling Landmine Press': ['Shoulder CARs', 'Scapular Wall Slides'],
+  'Paused Bench Press': ['Band Pull-Apart or Light Cable Face Pull', 'Scapular Wall Slides'],
+  'Close-Grip Bench Press': ['Band Pull-Apart or Light Cable Face Pull', 'Scapular Wall Slides'],
+  'Incline Dumbbell Press': ['Band Pull-Apart or Light Cable Face Pull', 'Shoulder CARs'],
+  'Push-Up': ['Scapular Wall Slides'],
+  'Straight-Arm Cable Pulldown': ['Thoracic Extension over Foam Roller or Chair Back'],
   'Barbell Bench Press': ['Band Pull-Apart or Light Cable Face Pull', 'Scapular Wall Slides'],
   'Dumbbell Bench Press (flat)': ['Band Pull-Apart or Light Cable Face Pull', 'Scapular Wall Slides'],
   'Seated Cable Chest Press': ['Band Pull-Apart or Light Cable Face Pull', 'Scapular Wall Slides'],
@@ -329,7 +662,7 @@ function buildWarmup(type, exercises) {
   const first = exercises.find(e => !e.bodyweight && !e.probe && !NO_RAMP.includes(e.name));
   if (first) items.push({
     name: `Ramp-up set: ${first.name}`, reps: '1 × 8',
-    notes: 'About half your working weight, same tempo as the working sets. It does not count as a working set.'
+    notes: 'About half your working weight (on the empty bar: one easy set with the bar), same tempo as the working sets. It does not count as a working set.'
   });
   return items;
 }
@@ -603,6 +936,68 @@ const UL3 = {
   ]),
 };
 
+// ── Barbell Basics: learning the big lifts ───────────────────
+// Squat, bench, deadlift and overhead press, one per session and first while fresh, starting with the
+// empty bar. The lifts the library marks for a symptom check keep it here, with the new-lift note.
+const BB_CONSTRAINTS = [
+  'PhysioFlex has cleared all exercises, light weights to begin with (as you reported, 8 Nov 2026).',
+  'Start every barbell lift with the empty bar (20 kg), or a lighter technique bar if the gym has one. The point is practice, not load.',
+  'The main lift goes first, while you\'re fresh. Sets of 5, every rep looking like the first. The set ends when a rep looks different.',
+  'Add weight only after 2 sessions in a row where every rep looked the same and nothing pulled. Then the smallest step (2.5 kg on the bar), one lift at a time.',
+  'Tempo: 2–3 s down, no bouncing. Film a set from the side every week or two and compare.',
+  'Deadlifts start with the bar at normal height: on blocks, rack pins at mid-shin, or 5 kg bumper plates. An empty bar on the floor sits about 20 cm too low.',
+  'Squats, deadlifts and the standing press carry a symptom check. A lumbar pull or stretch, or anything sharp or radiating, ends the set. Log it and tell PhysioFlex before repeating the lift.',
+  'Left side governs on dumbbell and one-side work. Right matches, never exceeds.',
+  'Once weight goes on: 2–3 reps in reserve. Never to failure.',
+  'Each exercise\'s technique panel has cues, how to practise it, and variations. Swap shows the variations too.',
+];
+
+// Notes default to the v1 cue for exercises that program already has
+function bbExercise(id, name, sets, reps, notes, extra) {
+  const { gated, unilateral, bodyweight } = libraryFlags(name);
+  return {
+    id, name, sets, reps, notes: notes || v1Cue(name),
+    ...(gated && { gated }), ...(unilateral && { unilateral }), ...(bodyweight && { bodyweight }), ...extra,
+  };
+}
+
+const BB = {
+  lowerA: ul3Session('Lower A', 'Squat practice', 'A', 0, 'lower', [
+    bbExercise('bb-la1', 'Barbell Back Squat', 4, '5', 'Main lift. Empty bar in a rack, safeties just below your bottom position. 2–3 s down. Start at the depth of your goblet box, where the pelvis stays untucked.'),
+    bbExercise('bb-la2', 'Barbell RDL', 3, '8', 'Empty bar from the rack at hip height. 3 s down; stop where the hamstrings stop the hips or the back would round.'),
+    bbExercise('bb-la3', 'Heels-Elevated Goblet Squat', 2, '10', 'More squat practice with a quad bias. Same depth rule.'),
+    bbExercise('bb-la4', 'Seated Leg Curl', 2, '12–15', null, { pair: 'Seated Calf Raise' }),
+    bbExercise('bb-la5', 'Seated Calf Raise', 2, '15', null, { pair: 'Seated Leg Curl' }),
+    bbExercise('bb-la6', 'Dead Bug', 2, '8 per side', 'Ribs-down brace, low back flat: the same brace the squat needs.'),
+  ]),
+  upperA: ul3Session('Upper A', 'Bench practice', 'A', 1, 'upper', [
+    bbExercise('bb-ua1', 'Barbell Bench Press', 4, '5', 'Main lift. Empty bar, safeties just below chest height or a spotter. Pause a beat on the chest every rep while you learn. Same setup every set.'),
+    bbExercise('bb-ua2', 'Chest-Supported Machine Row', 3, '10–12'),
+    bbExercise('bb-ua3', 'Seated Dumbbell Overhead Press', 3, '8–10', 'Back supported, ribs down. Builds the shoulders for the standing press.'),
+    bbExercise('bb-ua4', 'Lat Pulldown', 2, '10–12'),
+    bbExercise('bb-ua5', 'Push-Up', 2, '8–12', 'Shoulder blades free to move. Hands on a bench if 8 good reps are out of reach.', { pair: 'Face Pulls' }),
+    bbExercise('bb-ua6', 'Face Pulls', 2, '15', null, { pair: 'Push-Up' }),
+    FARMER_CARRY,
+  ]),
+  lowerB: ul3Session('Lower B', 'Deadlift practice', 'B', 2, 'lower', [
+    bbExercise('bb-lb1', 'Barbell Deadlift', 4, '5', 'Main lift. Bar on blocks, rack pins or 5 kg bumper plates so it starts at normal height. Every rep a single: set up, brace, pull, stand, lower, reset. Both palms facing you.'),
+    bbExercise('bb-lb2', 'Front Squat', 3, '5', 'Second squat pattern. Empty bar, elbows high, torso upright. Hold the bar in the rack for 20–30 s first if the wrists complain.'),
+    bbExercise('bb-lb3', 'Straight-Arm Cable Pulldown', 2, '12–15', 'Lats on: the feeling that keeps the deadlift bar close to the legs.'),
+    bbExercise('bb-lb4', 'Lying Leg Curl', 2, '12–15', null, { pair: 'Leg Extension' }),
+    bbExercise('bb-lb5', 'Leg Extension', 2, '12–15', null, { pair: 'Lying Leg Curl' }),
+    bbExercise('bb-lb6', 'Side Plank', 2, '20–30 s per side', 'Left side first. Log the seconds in the reps box.'),
+  ]),
+  upperB: ul3Session('Upper B', 'Overhead press practice', 'B', 3, 'upper', [
+    bbExercise('bb-ub1', 'Barbell Overhead Press', 4, '5', 'Main lift. Empty bar from the rack at upper-chest height. Glutes and abs tight, no lean back: if the lower back arches, the set ends.'),
+    bbExercise('bb-ub2', 'Dumbbell Bench Press (flat)', 3, '8–10', 'Same blade set as the barbell bench. Left side sets the weight.'),
+    bbExercise('bb-ub3', 'Seated Cable Row', 3, '10–12'),
+    bbExercise('bb-ub4', 'Lat Pulldown (close/neutral grip)', 2, '10–12'),
+    bbExercise('bb-ub5', 'Face Pulls', 2, '15', null, { pair: 'Seated Hammer Curl' }),
+    bbExercise('bb-ub6', 'Seated Hammer Curl', 2, '10–12', null, { pair: 'Face Pulls' }),
+    bbExercise('bb-ub7', 'Bird Dog', 2, '8 per side', 'Slow and still: the anti-rotation brace for the deadlift and press.'),
+  ]),
+};
+
 const PROGRAMS = {
   'ppl-v1': {
     name: 'Spine-safe PPL (6-day A/B)',
@@ -666,6 +1061,14 @@ const PROGRAMS = {
         v2Exercise('v2lb7', 'Seated Calf Raise', 3, '15'),
       ]),
     }
+  },
+  'bb-v1': {
+    name: 'Barbell Basics: learning the big lifts (4-day)',
+    constraints: BB_CONSTRAINTS,
+    // Barbell squats, hinges and standing presses are the point of this program, so nothing warns about them
+    barbell: true,
+    rotation: ['lowerA', 'upperA', 'lowerB', 'upperB'],
+    sessions: BB
   }
 };
 
@@ -1298,14 +1701,34 @@ function probeReportHTML(ex, ei) {
   `;
 }
 
-// Collapsed by default; whether it's open is kept on the exercise, so ticking a set doesn't close it
-function cuesHTML(ex, ei) {
-  const lib = LIBRARY[ex.name];
+// The cues, and for the big lifts how to practise them and the variations. Shared by the workout
+// card and Settings → Program, so it can be read before getting to the gym.
+function guideSummary(name) {
+  return LEARN[name] ? 'Technique, practice & variations' : 'Technique cues';
+}
+
+function guideHTML(name) {
+  const lib = LIBRARY[name];
+  const learn = LEARN[name];
   if (!lib) return '';
   return `
+    <ul>${lib.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+    ${learn ? `
+      <h5>Practising it</h5>
+      <ul>${learn.learn.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      <h5>Variations</h5>
+      <ul>${learn.variations.map(v => `<li><strong>${esc(v.name)}</strong>: ${esc(v.why)}</li>`).join('')}</ul>
+    ` : ''}
+  `;
+}
+
+// Collapsed by default; whether it's open is kept on the exercise, so ticking a set doesn't close it
+function cuesHTML(ex, ei) {
+  if (!LIBRARY[ex.name]) return '';
+  return `
     <details class="cues" ${ex.cuesOpen ? 'open' : ''} ontoggle="setCuesOpen(${ei}, this.open)">
-      <summary>Technique cues</summary>
-      <ul>${lib.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      <summary>${guideSummary(ex.name)}</summary>
+      ${guideHTML(ex.name)}
     </details>
   `;
 }
@@ -1324,11 +1747,12 @@ function restrictionWarning(name, program) {
   const lib = LIBRARY[name] || {};
   const gate = REENTRY_GATES.indexOf(name) + 1;
   if (!lib.restricted && !gate) return '';
+  if (PROGRAMS[program] && PROGRAMS[program].barbell) return '';
   if (!isReentry(program)) return 'This program keeps loaded squats, hinges and overhead pressing (other than the Arnold press) on hold until they are cleared.';
   const phase = currentPhase();
   if (lib.restricted) {
     return phase > REENTRY_GATES.length ? ''
-      : 'Your plan says no barbell squat, deadlift or RDL until the PhysioFlex review after phase 3.';
+      : 'Your plan says no barbell squats, deadlifts, RDLs or standing presses until the PhysioFlex review after phase 3.';
   }
   return gate > phase ? `Your plan brings in ${name} at phase ${gate}, and you're on phase ${phase}: one new lift at a time.` : '';
 }
@@ -1626,12 +2050,16 @@ function openSwap(ei) {
   const adding = ei < 0;
   const ex = adding ? null : activeSession.exercises[ei];
   const original = ex && (ex.swappedFrom || ex.name);
-  const options = adding ? [] : (SUBSTITUTES[original] || []).filter(o => o.name !== ex.name);
+  // A new lift has no like-for-like stand-in, but its variations are still offered: each one is its
+  // own lift in the library, with its own symptom check where it needs one
+  const stand = adding ? [] : SUBSTITUTES[original] || [];
+  const variations = adding ? [] : ((LEARN[original] || {}).variations || []).map(v => ({ name: v.name, notes: v.why }));
+  const options = [...stand, ...variations.filter(v => !stand.some(o => o.name === v.name))].filter(o => o.name !== ex.name);
   if (ex && ex.swappedFrom) options.unshift({ name: ex.swappedFrom });
 
   $('#swap-title').textContent = adding ? 'Add exercise' : `Swap ${ex.name}`;
   $('#swap-note').textContent = adding ? 'Added to today only, unless you tick the box below.'
-    : needsReport(ex) ? 'No stand-in suggested: this lift is being tested on its own. If the equipment is taken, Remove it for today, or type another.'
+    : needsReport(ex) ? `No stand-in suggested: this lift is being tested on its own. If the equipment is taken, Remove it for today, or type another.${variations.length ? ' The options below are variations: each is logged as its own lift.' : ''}`
     : 'Today only. Sets and reps carry over.';
   $('#swap-options').innerHTML = options.map((o, i) =>
     `<button class="chip" onclick="pickSwap(${i})">${esc(o.name)}</button>`).join('');
@@ -1642,7 +2070,7 @@ function openSwap(ei) {
   $('#swap-bodyweight').checked = false;
   $('#swap-keep').checked = false;
   $('#swap-keep-row').classList.toggle('hidden', !adding);
-  $('#swap-library').innerHTML = libraryOptionsHTML();
+  $('#swap-library').innerHTML = libraryOptionsHTML(activeSession.program);
   $('#btn-swap-ok').textContent = adding ? 'Add' : 'Swap';
   $('#modal-swap').classList.remove('hidden');
 }
@@ -2237,7 +2665,9 @@ function renderProgram() {
   $('#program-list').innerHTML = PROGRAMS[programId].sessions[$('#sel-program').value].exercises.map(base => {
     const ex = withOverride(programId, base);
     const days = ex.days ? ` on ${ex.days.map(d => DAY_LABELS[d]).join(', ')}` : '';
-    const when = ex.gated ? ` • from phase ${ex.gated}${days}` : ex.until ? ` • until phase ${ex.until}${days}` : '';
+    // Phases only mean something in a re-entry program; elsewhere gated just means a symptom check
+    const phased = isReentry(programId);
+    const when = phased && ex.gated ? ` • from phase ${ex.gated}${days}` : phased && ex.until ? ` • until phase ${ex.until}${days}` : '';
     const pair = ex.pair ? ` • ⇄ ${esc(ex.pair)}` : '';
     return `
       <div class="custom-ex-item">
@@ -2246,6 +2676,7 @@ function renderProgram() {
           <small>${ex.sets}×${esc(ex.reps)} • rest ${formatDuration(restFor(base, programId))}${when}${pair}${overrideFor(programId, base.id) ? ' • edited' : ''}</small>
         </div>
         <button class="btn-small" onclick="editProgramExercise('${base.id}')">Edit</button>
+        ${LIBRARY[ex.name] ? `<details class="cues"><summary>${guideSummary(ex.name)}</summary>${guideHTML(ex.name)}</details>` : ''}
       </div>
     `;
   }).join('');
@@ -2595,11 +3026,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('#btn-swap-ok').addEventListener('click', applySwap);
   $('#swap-library').addEventListener('change', () => fillFromLibrary('swap', swapIndex >= 0));
-  $('#add-library').innerHTML = libraryOptionsHTML();
   $('#add-library').addEventListener('change', () => fillFromLibrary('add', false));
   $('#btn-swap-cancel').addEventListener('click', () => $('#modal-swap').classList.add('hidden'));
 
   $('#btn-add-exercise').addEventListener('click', () => {
+    // Rebuilt each time: whether barbell lifts are marked depends on the current program
+    $('#add-library').innerHTML = libraryOptionsHTML();
     $('#modal-add').classList.remove('hidden');
   });
   $('#btn-cancel-add').addEventListener('click', () => {

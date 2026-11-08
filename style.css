@@ -1064,6 +1064,18 @@ textarea.input {
 }
 .cues ul { padding-left: 20px; margin-top: 4px; color: var(--text); }
 .cues li { margin-bottom: 4px; }
+.cues h5 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 10px 0 2px;
+}
+/* In Settings → Program the guide wraps onto its own full-width line under the name and Edit */
+#program-list .custom-ex-item { flex-wrap: wrap; }
+#program-list .cex-info { min-width: 0; margin-right: 10px; }
+#program-list .cues { flex-basis: 100%; margin-bottom: 0; }
 
 select.input { appearance: auto; }
 
