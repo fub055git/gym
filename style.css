@@ -1068,3 +1068,52 @@ textarea.input {
 select.input { appearance: auto; }
 
 .pair-mark { color: var(--primary); font-weight: 700; margin-left: 6px; }
+
+/* Background photo (Settings → Background). The photo sits behind everything;
+   ::after lays the page colour over it at the chosen fade so cards stay easy to read. */
+#bg-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+}
+#bg-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: var(--bg-fade, 0.3);
+}
+body.has-photo #bg-photo { display: block; }
+#app { position: relative; z-index: 1; }
+body.has-photo header,
+body.has-photo nav {
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+/* Labels that sit straight on the page get a backing so they read over any photo */
+body.has-photo .section-label {
+  display: inline-block;
+  background: var(--card);
+  color: var(--text);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.range-group {
+  display: block;
+  padding: 4px 0 12px;
+}
+.range-group span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.range-group output { color: var(--text-light); font-weight: 400; }
+.range-group input { width: 100%; accent-color: var(--primary); }

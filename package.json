@@ -1,0 +1,8 @@
+{
+  "name": "spine-safe-tracker",
+  "private": true,
+  "description": "Spine-Safe Tracker gym PWA. No build step; the app is app.js, index.html and style.css as they are.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

@@ -2415,6 +2415,120 @@ async function importBackup(file) {
   alert('Backup restored.');
 }
 
+// ── Background photo ─────────────────────────────────────────
+// The photo is a Blob in IndexedDB, not in localStorage: localStorage holds only a few MB and the history
+// and in-progress workout are saved there, so a photo there could stop a finished workout from saving.
+// Kept on this device only, and left out of backups: a photo would make the backup file many times bigger.
+const BG_MAX_EDGE = 1600;
+
+const photoStore = {
+  open() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('spine-safe', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('files');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async run(mode, action) {
+    const db = await this.open();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('files', mode);
+        const req = action(tx.objectStore('files'));
+        tx.oncomplete = () => resolve(req.result);
+        tx.onerror = tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  },
+  get() { return this.run('readonly', s => s.get('background')); },
+  put(blob) { return this.run('readwrite', s => s.put(blob, 'background')); },
+  remove() { return this.run('readwrite', s => s.delete('background')); },
+};
+
+let bgUrl = null;
+function showPhoto(blob) {
+  if (bgUrl) URL.revokeObjectURL(bgUrl);
+  bgUrl = blob ? URL.createObjectURL(blob) : null;
+  document.body.classList.toggle('has-photo', !!blob);
+  $('#bg-photo').style.backgroundImage = bgUrl ? `url("${bgUrl}")` : '';
+  $('#bg-controls').classList.toggle('hidden', !blob);
+  $('#btn-bg-pick').textContent = blob ? 'Change Photo' : 'Choose Photo';
+}
+
+// Runs on every movement of the slider, so it only touches the page; saveFade stores it when the slider is let go
+function showFade(fade) {
+  $('#bg-photo').style.setProperty('--bg-fade', fade / 100);
+  $('#bg-fade').value = fade;
+  $('#bg-fade-value').textContent = `${fade}%`;
+}
+
+function saveFade(fade) {
+  // Losing the fade setting is harmless, so a full storage must not stop the slider working
+  try { save('bgFade', fade); } catch {}
+}
+
+async function loadBackground() {
+  showFade(load('bgFade', 30));
+  let blob = null;
+  try { blob = await photoStore.get(); } catch {}
+  showPhoto(blob || null);
+}
+
+// Shrunk and re-saved as a JPEG so the photo is quick to load and draw
+function shrinkPhoto(img) {
+  const scale = Math.min(1, BG_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext('2d');
+  // JPEG has no transparency: without this, the see-through parts of a PNG come out black
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+}
+
+async function keepPhoto(blob) {
+  try {
+    await photoStore.put(blob);
+  } catch (err) {
+    alert(err && err.name === 'QuotaExceededError'
+      ? 'There is not enough room on this device to keep that photo.'
+      : 'That photo could not be saved on this device.');
+    return false;
+  }
+  showPhoto(blob);
+  return true;
+}
+
+async function setBackgroundPhoto(file) {
+  const url = URL.createObjectURL(file);
+  let blob = null;
+  try {
+    // onload rather than img.decode(): Chrome holds decode() back while the page is in the background
+    const img = new Image();
+    const loaded = await new Promise(resolve => {
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+    if (loaded) blob = await shrinkPhoto(img);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  if (!blob) { alert('That photo could not be opened. Try a JPEG or PNG.'); return; }
+  await keepPhoto(blob);
+}
+
+async function removeBackgroundPhoto() {
+  try { await photoStore.remove(); }
+  catch { alert('The photo could not be removed. Please try again.'); return; }
+  showPhoto(null);
+}
+
 function clearAllData() {
   if (!confirm('This will delete ALL workout history, custom exercises and program edits. Are you sure?')) return;
   if (!confirm('Really? This cannot be undone.')) return;
@@ -2513,6 +2627,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('#btn-clear').addEventListener('click', clearAllData);
 
+  // Background
+  $('#btn-bg-pick').addEventListener('click', () => $('#file-bg').click());
+  $('#file-bg').addEventListener('change', e => {
+    if (e.target.files[0]) setBackgroundPhoto(e.target.files[0]);
+    e.target.value = '';
+  });
+  $('#bg-fade').addEventListener('input', () => showFade(Number($('#bg-fade').value)));
+  $('#bg-fade').addEventListener('change', () => saveFade(Number($('#bg-fade').value)));
+  $('#btn-bg-remove').addEventListener('click', removeBackgroundPhoto);
+
   // History detail
   $('#btn-close-detail').addEventListener('click', () => {
     $('#modal-detail').classList.add('hidden');
@@ -2533,6 +2657,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Init
   // With no history there is nothing to back up before the first use of this version
   if (history.length === 0) save('backupPrompted', true);
+  loadBackground();
   if (activeSession) resumeWorkout();
   else showView('today');
 });

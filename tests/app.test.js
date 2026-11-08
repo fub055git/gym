@@ -1,0 +1,451 @@
+// Checks for the parts of the app where a silent mistake matters most: the re-entry phase gates,
+// symptom reports, program edits, rest and supersets, warm-ups, warnings and the physio report.
+// Run with: npm test   (or: node --test "tests/*.test.js")
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadApp } = require('./load-app.js');
+
+const DAY = 24 * 60 * 60 * 1000;
+// Values from the sandbox belong to another realm, so compare them as plain data
+const plain = v => JSON.parse(JSON.stringify(v));
+
+const iso = daysAgo => new Date(Date.now() - daysAgo * DAY).toISOString();
+
+// One logged exercise. result: 'clean' | 'no-control' | 'symptoms' | 'none' (no check recorded)
+function lift(name, result, { done = 3, sets = 3, weight = 8 } = {}) {
+  const probeResult = {
+    clean: { status: 'no symptoms', control: 'yes' },
+    'no-control': { status: 'no symptoms', control: 'no' },
+    symptoms: { status: 'symptoms', side: 'Centre', location: 'low back', sensation: 3 },
+  }[result];
+  return {
+    id: 'x', name, targetReps: '8', gated: 1,
+    sets: Array.from({ length: sets }, (_, i) => (i < done
+      ? { weight, reps: 8, completed: true, rir: 3 }
+      : { weight: 0, reps: 0, completed: false })),
+    ...(probeResult && { probeResult }),
+  };
+}
+
+function workout(daysAgo, exercises, extra = {}) {
+  return { date: iso(daysAgo), program: 'ppl-v2', session: 'A-legs', week: 'A', dayIndex: 2, type: 'legs', notes: '', exercises, ...extra };
+}
+
+const goblet = (daysAgo, result, opts) => workout(daysAgo, [lift('Goblet Squat', result, opts)]);
+
+function appWithHistory(records, stored = {}) {
+  const a = loadApp(stored);
+  a.set('history', records);
+  a.run('saveHistory()');
+  return a;
+}
+
+const names = (a, program, key, dayIndex, phase) =>
+  plain(a.app.getExercisesFor(program, key, dayIndex, phase).map(e => e.name));
+
+// ── Phase gates ──────────────────────────────────────────────
+test('gates: no history starts at phase 1', () => {
+  assert.equal(loadApp().app.currentPhase(), 1);
+});
+
+test('gates: 4 clean sessions spread over 2+ weeks unlock phase 2', () => {
+  const a = appWithHistory([goblet(20, 'clean'), goblet(17, 'clean'), goblet(14, 'clean'), goblet(11, 'clean')]);
+  assert.equal(a.app.currentPhase(), 2);
+});
+
+test('gates: 4 clean sessions inside 10 days are not enough', () => {
+  const a = appWithHistory([goblet(10, 'clean'), goblet(8, 'clean'), goblet(6, 'clean'), goblet(4, 'clean')]);
+  assert.equal(a.app.currentPhase(), 1);
+});
+
+test('gates: a passed gate is not taken back by a later bad session', () => {
+  const a = appWithHistory([goblet(20, 'clean'), goblet(17, 'clean'), goblet(14, 'clean'), goblet(11, 'clean'), goblet(2, 'symptoms')]);
+  assert.equal(a.app.currentPhase(), 2);
+});
+
+test('gates: a streak broken before the 2-week mark has to start again', () => {
+  const a = appWithHistory([goblet(20, 'clean'), goblet(18, 'clean'), goblet(16, 'clean'), goblet(14, 'clean'),
+    goblet(12, 'symptoms'), goblet(5, 'clean'), goblet(3, 'clean')]);
+  assert.equal(a.app.currentPhase(), 1);
+});
+
+test('gates: tempo or left side not in control is not clean', () => {
+  const a = appWithHistory([goblet(20, 'clean'), goblet(17, 'no-control'), goblet(14, 'clean'), goblet(11, 'clean'), goblet(8, 'clean')]);
+  assert.equal(a.app.currentPhase(), 1);
+  assert.equal(a.app.gateStatus('Goblet Squat').streak, 3);
+});
+
+test('gates: an unfinished session is not clean', () => {
+  const a = appWithHistory([goblet(5, 'clean', { done: 2 })]);
+  assert.equal(a.app.gateStatus('Goblet Squat').streak, 0);
+});
+
+test('gates: symptoms before the first set is ticked still count and reset the streak', () => {
+  const a = appWithHistory([goblet(9, 'clean'), goblet(6, 'clean'), goblet(2, 'symptoms', { done: 0 })]);
+  const st = a.app.gateStatus('Goblet Squat');
+  assert.equal(st.sessions, 3);
+  assert.equal(st.streak, 0);
+  assert.equal(st.last.ex.probeResult.status, 'symptoms');
+});
+
+test('gates: all three lifts passed means the review is due (phase 4)', () => {
+  const run = (name, start) => [0, 3, 6, 9].map(d => workout(start - d, [lift(name, 'clean')]));
+  const a = appWithHistory([...run('Goblet Squat', 60), ...run('Dumbbell RDL', 40), ...run('Seated Dumbbell Overhead Press', 20)]);
+  assert.equal(a.app.currentPhase(), 4);
+});
+
+test('gates: the phase set by hand in Settings wins', () => {
+  assert.equal(loadApp({ phaseOverride: 3 }).app.currentPhase(), 3);
+});
+
+test('gates: lifts are tracked by name, so PPL v2 history counts in Upper/Lower v3', () => {
+  const a = appWithHistory([goblet(20, 'clean'), goblet(17, 'clean'), goblet(14, 'clean'), goblet(11, 'clean')]);
+  assert.equal(a.app.programPhase('ul-v3'), 2);
+  assert.equal(a.app.programPhase('ppl-v1'), 1);
+});
+
+test('gates: the load suggestion waits for 4 sessions and 2 clean ones at the top of the range', () => {
+  const top = result => lift('Goblet Squat', result);
+  const early = appWithHistory([workout(6, [top('clean')]), workout(3, [top('clean')])]);
+  assert.equal(early.app.suggestIncrease('Goblet Squat', 1), false);
+  const ready = appWithHistory([9, 6, 3, 1].map(d => workout(d, [top('clean')])));
+  assert.equal(ready.app.suggestIncrease('Goblet Squat', 1), true);
+  const symptoms = appWithHistory([9, 6, 3].map(d => workout(d, [top('clean')])).concat(workout(1, [top('symptoms')])));
+  assert.equal(symptoms.app.suggestIncrease('Goblet Squat', 1), false);
+});
+
+// ── What each program shows in each phase ────────────────────
+test('PPL v2 legs: pull-through in phase 1, dumbbell RDL from phase 2', () => {
+  const a = loadApp();
+  const p1 = names(a, 'ppl-v2', 'A-legs', 2, 1);
+  assert.ok(p1.includes('Goblet Squat') && p1.includes('Cable Pull-Through') && !p1.includes('Dumbbell RDL'));
+  assert.ok(!p1.includes('Leg Extension'));
+  const p2 = names(a, 'ppl-v2', 'A-legs', 2, 2);
+  assert.ok(p2.includes('Dumbbell RDL') && !p2.includes('Cable Pull-Through'));
+});
+
+test('PPL v2 push: the seated DB press replaces the Arnold press on Day 4 only, from phase 3', () => {
+  const a = loadApp();
+  assert.ok(names(a, 'ppl-v2', 'A-push', 3, 2).includes('Arnold Press'));
+  const day4 = names(a, 'ppl-v2', 'A-push', 3, 3);
+  assert.ok(day4.includes('Seated Dumbbell Overhead Press') && !day4.includes('Arnold Press'));
+  const day1 = names(a, 'ppl-v2', 'A-push', 0, 3);
+  assert.ok(day1.includes('Arnold Press') && !day1.includes('Seated Dumbbell Overhead Press'));
+});
+
+test('Upper/Lower v3: RDL from phase 2 on Lower B, seated DB press first on Upper B from phase 3', () => {
+  const a = loadApp();
+  assert.ok(names(a, 'ul-v3', 'lowerB', 2, 2).includes('Dumbbell RDL'));
+  const upperB = names(a, 'ul-v3', 'upperB', 3, 3);
+  assert.equal(upperB[0], 'Seated Dumbbell Overhead Press');
+  assert.ok(!upperB.includes('Arnold Press'));
+  assert.ok(names(a, 'ul-v3', 'upperA', 1, 3).includes('Arnold Press'));
+});
+
+test('re-entry programs do not call the Arnold press the only cleared overhead lift', () => {
+  const a = loadApp();
+  for (const [program, key, day] of [['ppl-v2', 'A-push', 0], ['ul-v3', 'upperA', 1], ['ul-v3', 'upperB', 3]]) {
+    const arnold = a.app.getExercisesFor(program, key, day, 1).find(e => e.name === 'Arnold Press');
+    assert.ok(!arnold.notes.includes('Only cleared'), `${program} ${key}`);
+  }
+  const v1 = a.app.getExercisesFor('ppl-v1', 'A-push', 0, 1).find(e => e.name === 'Arnold Press');
+  assert.ok(v1.notes.includes('Only cleared'));
+});
+
+// ── Symptom reports through a workout ────────────────────────
+function startLegs(a) {
+  a.set('programId', 'ppl-v2');
+  a.set('schedule', { week: 'A', dayIndex: 2 });
+  a.app.startWorkout();
+  return a.get('activeSession');
+}
+
+function tick(a, ei, si) {
+  const set = a.get('activeSession').exercises[ei].sets[si];
+  set.weight = set.weight || 10;
+  set.reps = set.reps || 8;
+  a.app.toggleSet(ei, si);
+}
+
+function reportSymptoms(a, ei) {
+  a.app.setProbe(ei, 'symptoms');
+  a.app.updateProbe(ei, 'side', 'Centre');
+  a.app.updateProbe(ei, 'location', 'low back');
+  a.app.updateProbe(ei, 'sensation', '4');
+}
+
+test('symptom check: a new lift needs the tempo/left-side answer, symptoms need their details', () => {
+  const a = loadApp();
+  const s = startLegs(a);
+  const g = s.exercises[0];
+  assert.equal(g.name, 'Goblet Squat');
+  tick(a, 0, 0);
+  assert.equal(a.app.probeUnreported(g), true);
+  a.app.setProbe(0, 'no symptoms');
+  assert.equal(a.app.probeUnreported(g), true);
+  a.app.updateProbe(0, 'control', 'yes');
+  assert.equal(a.app.probeUnreported(g), false);
+  a.app.setProbe(0, 'symptoms');
+  assert.equal(a.app.probeUnreported(g), true);
+});
+
+test('finishing: a workout stopped by symptoms before any set is ticked is saved, not discarded', () => {
+  const a = loadApp();
+  startLegs(a);
+  reportSymptoms(a, 0);
+  a.app.finishWorkout();
+  const history = plain(a.get('history'));
+  assert.equal(history.length, 1);
+  assert.equal(history[0].exercises[0].probeResult.status, 'symptoms');
+  assert.ok(!a.dialogs.some(d => d.includes('Discard')));
+});
+
+test('finishing: a workout with nothing logged is offered for discard', () => {
+  const a = loadApp();
+  startLegs(a);
+  a.app.finishWorkout();
+  assert.ok(a.dialogs.some(d => d.includes('Discard')));
+  assert.equal(a.get('history').length, 0);
+});
+
+test('remove: a new lift with a ticked set must be reported first, then is kept for history', () => {
+  const a = loadApp();
+  startLegs(a);
+  tick(a, 0, 0);
+  a.app.removeExercise(0);
+  assert.equal(a.get('activeSession').exercises[0].name, 'Goblet Squat', 'blocked until reported');
+  assert.ok(a.dialogs.some(d => d.startsWith('alert: Record the symptom check')));
+
+  reportSymptoms(a, 0);
+  a.app.removeExercise(0);
+  assert.notEqual(a.get('activeSession').exercises[0].name, 'Goblet Squat');
+  a.app.finishWorkout();
+  const saved = plain(a.get('history'))[0].exercises.find(e => e.name === 'Goblet Squat');
+  assert.equal(saved.removed, true);
+  assert.equal(saved.probeResult.status, 'symptoms');
+  assert.equal(saved.sets.filter(s => s.completed).length, 1);
+});
+
+test('remove: a plain exercise is dropped and listed as removed', () => {
+  const a = loadApp();
+  startLegs(a);
+  a.app.removeExercise(1);
+  a.get('activeSession').exercises.forEach((_, i) => tick(a, i, 0));
+  a.app.setProbe(0, 'no symptoms');
+  a.app.updateProbe(0, 'control', 'yes');
+  const pull = a.get('activeSession').exercises.findIndex(e => e.name === 'Cable Pull-Through');
+  a.app.setProbe(pull, 'no symptoms');
+  a.app.finishWorkout();
+  const rec = plain(a.get('history'))[0];
+  assert.deepEqual(rec.skipped, ['Leg Press']);
+  assert.ok(!rec.exercises.some(e => e.name === 'Leg Press'));
+});
+
+// ── Rest and supersets ───────────────────────────────────────
+test('rest: compound 2:00, isolation 1:30, heavy barbell lifts longer', () => {
+  const { app } = loadApp();
+  assert.equal(app.defaultRest('Goblet Squat'), 120);
+  assert.equal(app.defaultRest('Lat Pulldown'), 120);
+  assert.equal(app.defaultRest('Seated Leg Curl'), 90);
+  assert.equal(app.defaultRest('Pallof Press'), 90);
+  assert.equal(app.defaultRest('Barbell Back Squat'), 180);
+  assert.equal(app.defaultRest('Barbell Bench Press'), 150);
+  assert.equal(app.defaultRest('Something typed in'), 90);
+});
+
+test('supersets: a short switch to the partner, then the longer of the two rests', () => {
+  const a = loadApp({ program: 'ul-v3' });
+  a.set('pickedSession', 'upperA');
+  a.run(`overrides['ul-v3:apl3'] = { rest: 100 };`);
+  a.app.startWorkout();
+  const ex = a.get('activeSession').exercises;
+  const fp = ex.findIndex(e => e.name === 'Face Pulls');
+  const curl = ex.findIndex(e => e.name === 'Incline Dumbbell Curl');
+  tick(a, fp, 0);
+  assert.equal(a.app.restRemaining(), 20);
+  assert.match(a.get('activeSession').restLabel, /Incline Dumbbell Curl/);
+  tick(a, curl, 0);
+  assert.equal(a.app.restRemaining(), 100);
+  // Face pulls have a third set the curl doesn't, so that one gets the full rest straight away
+  tick(a, fp, 1); tick(a, curl, 1); tick(a, fp, 2);
+  assert.equal(a.app.restRemaining(), 100);
+});
+
+// ── Program edits ────────────────────────────────────────────
+test('edits: an edit in one program leaves the others alone', () => {
+  const a = loadApp();
+  a.run(`overrides['ul-v3:ap2'] = { sets: 4 };`);
+  const sets = (program, key, day) => a.app.getExercisesFor(program, key, day, 1).find(e => e.name === 'Arnold Press').sets;
+  assert.equal(sets('ul-v3', 'upperA', 1), 4);
+  assert.equal(sets('ppl-v1', 'A-push', 0), 3);
+  assert.equal(sets('ppl-v2', 'A-push', 0), 3);
+});
+
+test('edits: old-style edits keep only the changed fields, in every program with that exercise', () => {
+  const probe = loadApp();
+  const chest = probe.app.findDefaultExercise('ap1');
+  const pallof = probe.app.findDefaultExercise('al6');
+  const a = loadApp({ overrides: {
+    ap1: { sets: chest.sets, reps: '10 @ 20kg', notes: chest.notes },
+    al6: { sets: pallof.sets, reps: pallof.reps, notes: pallof.notes },
+  } });
+  assert.deepEqual(a.stored('overrides'), {
+    'ppl-v1:ap1': { reps: '10 @ 20kg' },
+    'ppl-v2:ap1': { reps: '10 @ 20kg' },
+    'ul-v3:ap1': { reps: '10 @ 20kg' },
+  });
+  const pallofV3 = a.app.getExercisesFor('ul-v3', 'lowerA', 0, 1).find(e => e.name === 'Pallof Press');
+  assert.equal(pallofV3.sets, 2, "an unchanged old edit doesn't undo v3's 2 sets");
+});
+
+test('edits: new-style edits survive loading unchanged', () => {
+  const edits = { 'ul-v3:ap2': { rest: 150 } };
+  const a = loadApp({ overrides: edits });
+  assert.deepEqual(a.stored('overrides'), edits);
+  assert.deepEqual(plain(a.get('overrides')), edits);
+});
+
+test('edits: an edited rest is used for that program only', () => {
+  const a = loadApp();
+  a.run(`overrides['ul-v3:ap2'] = { rest: 150 };`);
+  const arnold = { id: 'ap2', name: 'Arnold Press' };
+  assert.equal(a.app.restFor(arnold, 'ul-v3'), 150);
+  assert.equal(a.app.restFor(arnold, 'ppl-v1'), 120);
+});
+
+// ── Warm-ups ─────────────────────────────────────────────────
+test('warm-up: phase 2 legs include the hip hinge drill, within 6 drills plus a ramp-up set', () => {
+  const a = loadApp();
+  for (const [program, key, day] of [['ul-v3', 'lowerB', 2], ['ppl-v2', 'A-legs', 2], ['ppl-v2', 'B-legs', 5]]) {
+    const items = plain(a.app.buildWarmup('lower', a.app.getExercisesFor(program, key, day, 2))).map(i => i.name);
+    assert.ok(items.includes('Hip Hinge Wall Tap'), `${program} ${key}`);
+    assert.ok(items.length <= 7);
+    assert.equal(items.at(-1), 'Ramp-up set: Goblet Squat');
+  }
+});
+
+test('warm-up: the ramp-up set skips core and probe work', () => {
+  const a = loadApp();
+  const items = plain(a.app.buildWarmup('upper', a.app.getExercisesFor('ul-v2', 'upperA', 0, 1)));
+  assert.equal(items.at(-1).name, 'Ramp-up set: Machine Chest Press');
+});
+
+// ── Warnings for lifts the plan doesn't allow yet ────────────
+test('warnings: barbell squats and hinges wait for the review; v2 lifts wait for their phase', () => {
+  const { app } = loadApp();
+  assert.match(app.restrictionWarning('Barbell Back Squat', 'ppl-v2'), /review/);
+  assert.match(app.restrictionWarning('Dumbbell RDL', 'ul-v3'), /phase 2/);
+  assert.equal(app.restrictionWarning('Goblet Squat', 'ppl-v2'), '');
+  assert.equal(app.restrictionWarning('Barbell Bench Press', 'ppl-v2'), '');
+  assert.match(app.restrictionWarning('Goblet Squat', 'ppl-v1'), /on hold/);
+  assert.equal(loadApp({ phaseOverride: 4 }).app.restrictionWarning('Barbell Deadlift', 'ppl-v2'), '');
+});
+
+// ── Physio report ────────────────────────────────────────────
+test('report: symptoms, every symptom-checked lift and probes in the period, nothing older', () => {
+  const a = appWithHistory([
+    workout(60, [lift('Goblet Squat', 'symptoms')]),
+    workout(10, [lift('Goblet Squat', 'symptoms', { done: 0 })], { notes: 'Pulled on set 1' }),
+    workout(5, [lift('Barbell Back Squat', 'clean'), { ...lift('Cable Pull-Through', 'clean'), gated: undefined }]),
+  ]);
+  const r = plain(a.app.buildReport('28'));
+  assert.equal(r.workouts, 2);
+  assert.equal(r.symptoms.length, 1);
+  assert.deepEqual(r.lifts.map(l => l.name), ['Goblet Squat', 'Barbell Back Squat', 'Cable Pull-Through']);
+  const text = a.app.reportText(a.app.buildReport('28'));
+  assert.match(text, /SYMPTOMS \(1\)/);
+  assert.match(text, /Pulled on set 1/);
+});
+
+test('report: sets read as load × reps with RIR, and unfinished sets are counted', () => {
+  const { app } = loadApp();
+  assert.equal(app.setsText(lift('Goblet Squat', 'clean', { done: 2 }).sets), '8 kg × 8, 8 · RIR 3, 3 · 1 set not done');
+  assert.equal(app.setsText(lift('Goblet Squat', 'clean', { done: 0 }).sets), 'no sets done');
+});
+
+// ── Program data stays consistent ────────────────────────────
+test('data: every exercise in every program has library cues', () => {
+  const a = loadApp();
+  const library = a.get('LIBRARY');
+  for (const [id, program] of Object.entries(a.get('PROGRAMS'))) {
+    for (const [key, session] of Object.entries(program.sessions)) {
+      for (const ex of session.exercises) assert.ok(library[ex.name], `${id} ${key}: ${ex.name}`);
+    }
+  }
+});
+
+test('data: library entries, warm-up drills and stand-ins all line up', () => {
+  const a = loadApp();
+  const library = a.get('LIBRARY');
+  const areas = plain(a.get('LIBRARY_AREAS'));
+  for (const [name, lib] of Object.entries(library)) {
+    assert.ok(areas.includes(lib.area), `${name} area`);
+    assert.ok(lib.cues.length >= 3, `${name} cues`);
+  }
+  const drills = a.get('DRILLS');
+  for (const [lift, list] of Object.entries(a.get('PREP'))) {
+    assert.ok(library[lift], `PREP ${lift}`);
+    for (const d of list) assert.ok(drills[d], `drill ${d}`);
+  }
+  for (const [lift, options] of Object.entries(a.get('SUBSTITUTES'))) {
+    assert.ok(library[lift], `SUBSTITUTES ${lift}`);
+    for (const o of options) assert.ok(library[o.name], `stand-in ${o.name}`);
+  }
+});
+
+test('data: rotations name real sessions and superset partners point back at each other', () => {
+  const a = loadApp();
+  for (const [id, program] of Object.entries(a.get('PROGRAMS'))) {
+    for (const key of program.rotation || []) assert.ok(program.sessions[key], `${id} ${key}`);
+    for (const [key, session] of Object.entries(program.sessions)) {
+      for (const ex of session.exercises.filter(e => e.pair)) {
+        const partner = session.exercises.find(e => e.name === ex.pair);
+        assert.ok(partner && partner.pair === ex.name, `${id} ${key}: ${ex.name} ⇄ ${ex.pair}`);
+      }
+    }
+  }
+});
+
+// The background photo lives in IndexedDB, which the sandbox doesn't have, so these swap in a stand-in store
+function withPhotoStore(a, put) {
+  a.app.__put = put;
+  a.run('photoStore.put = blob => __put(blob);');
+}
+
+test('background: the photo goes to IndexedDB and never into localStorage, which history needs', async () => {
+  const a = appWithHistory([goblet(1, 'clean')]);
+  const kept = [];
+  withPhotoStore(a, blob => { kept.push(blob); return Promise.resolve(); });
+  assert.equal(await a.run('keepPhoto("PHOTO")'), true);
+  assert.deepEqual(kept, ['PHOTO']);
+  assert.deepEqual(a.dialogs, []);
+  assert.equal(a.stored('bgPhoto'), null);
+  // Nothing about the photo touched the workout data
+  assert.equal(a.stored('history').length, 1);
+});
+
+test('background: a photo that will not fit says so, and history still saves', async () => {
+  const a = appWithHistory([goblet(1, 'clean')]);
+  withPhotoStore(a, () => Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' })));
+  assert.equal(await a.run('keepPhoto("PHOTO")'), false);
+  assert.match(a.dialogs.join('\n'), /not enough room/);
+  a.set('history', [goblet(2, 'clean'), goblet(1, 'clean')]);
+  a.run('saveHistory()');
+  assert.equal(a.stored('history').length, 2);
+});
+
+test('background: a store that fails for another reason gets its own message', async () => {
+  const a = loadApp();
+  withPhotoStore(a, () => Promise.reject(new Error('IndexedDB unavailable')));
+  assert.equal(await a.run('keepPhoto("PHOTO")'), false);
+  assert.match(a.dialogs.join('\n'), /could not be saved/);
+});
+
+test('background: fade is saved, and a full storage does not throw from the slider', () => {
+  const a = loadApp();
+  a.run('saveFade(55)');
+  assert.equal(a.stored('bgFade'), 55);
+  a.run('localStorage.setItem = () => { throw new Error("QuotaExceededError"); }');
+  assert.doesNotThrow(() => a.run('saveFade(60)'));
+  assert.equal(a.stored('bgFade'), 55);
+});

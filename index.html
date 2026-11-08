@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="bg-photo" aria-hidden="true"></div>
   <div id="app">
     <!-- Header -->
     <header id="header">
@@ -133,6 +134,19 @@
             <button id="btn-add-exercise" class="btn-small">+ Add</button>
           </div>
           <div id="custom-exercise-list"></div>
+        </div>
+        <div class="card">
+          <h3>Background</h3>
+          <p id="bg-note" class="card-note">Use one of your photos behind the app. It stays on this phone only.</p>
+          <button id="btn-bg-pick" class="btn-outline">Choose Photo</button>
+          <input id="file-bg" type="file" accept="image/*" class="hidden">
+          <div id="bg-controls" class="hidden">
+            <label class="range-group">
+              <span>Fade <output id="bg-fade-value">30%</output></span>
+              <input id="bg-fade" type="range" min="0" max="80" step="5" value="30" aria-label="Fade the photo">
+            </label>
+            <button id="btn-bg-remove" class="btn-outline">Remove Photo</button>
+          </div>
         </div>
         <div class="card">
           <h3>Data</h3>
