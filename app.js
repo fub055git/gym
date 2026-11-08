@@ -282,9 +282,10 @@ const LIBRARY = {
     'Curl with the elbows pinned to your sides.',
     'Lower under control.'] },
   'Cable Curl': { area: 'Arms', reps: '10–12', cues: [
-    'Cable low, elbows by your sides.',
-    'Curl up, squeeze, lower slowly.',
-    'No hip swing.'] },
+    'Cable low, elbows by your sides, one foot slightly in front.',
+    'Curl up, squeeze, lower slowly to a straight arm.',
+    'No hip swing: glutes squeezed, ribs down. Too heavy if the hips move.',
+    'For the incline-curl stretch: one handle, face away from the stack, arm slightly behind you.'] },
   'Cable Rope Hammer Curl': { area: 'Arms', reps: '10–12', cues: [
     'Rope on a low pulley, palms facing each other.',
     'Elbows pinned; curl to shoulder height.',
@@ -911,8 +912,9 @@ const UL3 = {
     byId('A', 'pull', 'apl2'),
     byId('A', 'pull', 'apl1'),
     { ...byId('A', 'push', 'ap2'), notes: ARNOLD_REENTRY_NOTE, sets: 2 },
-    pairWith(byId('A', 'pull', 'apl3'), 'Incline Dumbbell Curl'),
-    pairWith(byId('A', 'pull', 'apl4'), 'Face Pulls', { sets: 2 }),
+    pairWith(byId('A', 'pull', 'apl3'), 'Cable Curl'),
+    // A cable curl instead of the incline dumbbell curl, so the whole superset stays at one cable station
+    { id: 'u3-cablecurl', name: 'Cable Curl', sets: 2, reps: '10–12', pair: 'Face Pulls', notes: 'Same station as the face pulls: drop the pulley low, or use the other column. Staggered stance, glutes squeezed, ribs down, elbows pinned, so only the forearms move. The left arm sets the weight.' },
     FARMER_CARRY,
   ]),
   lowerB: ul3Session('Lower B', 'Squat, Hinge & Legs', 'B', 2, 'lower', [
@@ -1587,7 +1589,7 @@ function restRemaining() {
 
 const SUPERSET_SWITCH = 20;
 
-// The partner is matched by name, so it is lost if either half is swapped out
+// The partner is matched by name both ways; a swap re-points both halves (see applySwap)
 function supersetPartner(ex) {
   return ex.pair ? activeSession.exercises.find(e => e.name === ex.pair && e.pair === ex.name) || null : null;
 }
@@ -2033,6 +2035,7 @@ const SUBSTITUTES = {
   'Seated Cable Row': [{ name: 'Chest-Supported Machine Row' }, { name: 'Chest-Supported Dumbbell Row (incline bench)', notes: 'Chest on a 30–45° bench, row both dumbbells to the hips. Left side sets the weight.' }],
   'Face Pulls': [{ name: 'Reverse Pec Deck', notes: 'Chest on the pad, arms long, squeeze the blades.' }, { name: 'Band Pull-Apart', bodyweight: true, notes: 'Arms straight at shoulder height, pull the band to the chest.' }],
   'Incline Dumbbell Curl': [{ name: 'Seated Hammer Curl' }, { name: 'Cable Curl', notes: 'Elbows pinned, no swing.' }],
+  'Cable Curl': [{ name: 'Cable Rope Hammer Curl', notes: 'Same pulley, rope attachment. Elbows pinned, no swing.' }, { name: 'Incline Dumbbell Curl' }, { name: 'Seated Hammer Curl' }],
   'Seated Hammer Curl': [{ name: 'Incline Dumbbell Curl' }, { name: 'Cable Rope Hammer Curl', notes: 'Elbows pinned, no swing.' }],
   'Leg Press': [{ name: 'Single-Leg Leg Press', unilateral: true, notes: 'Same back-flat rule, lighter. Left leg sets the weight.' }, { name: 'Leg Extension' }],
   'Seated Leg Curl': [{ name: 'Lying Leg Curl' }],
@@ -2061,6 +2064,8 @@ function openSwap(ei) {
   $('#swap-note').textContent = adding ? 'Added to today only, unless you tick the box below.'
     : needsReport(ex) ? `No stand-in suggested: this lift is being tested on its own. If the equipment is taken, Remove it for today, or type another.${variations.length ? ' The options below are variations: each is logged as its own lift.' : ''}`
     : 'Today only. Sets and reps carry over.';
+  const partner = ex && supersetPartner(ex);
+  if (partner) $('#swap-note').textContent += ` Whatever you pick stays in the superset with ${partner.name}.`;
   $('#swap-options').innerHTML = options.map((o, i) =>
     `<button class="chip" onclick="pickSwap(${i})">${esc(o.name)}</button>`).join('');
   $('#swap-options').dataset.options = JSON.stringify(options);
@@ -2132,6 +2137,13 @@ function applySwap() {
     const planned = getExercisesFor(activeSession.program, activeSession.session, activeSession.dayIndex, activeSession.phase || 1)
       .find(e => e.name === name);
     if (planned) Object.assign(ex, { id: planned.id, notes: planned.notes, probe: !!planned.probe, gated: planned.gated || 0, unilateral: !!planned.unilateral, bodyweight: !!planned.bodyweight });
+  }
+
+  // A swapped-in lift takes over its half of the superset, and the partner now alternates with it
+  const partner = old && supersetPartner(old);
+  if (partner && partner.name !== name) {
+    ex.pair = partner.name;
+    partner.pair = name;
   }
 
   if (adding) {

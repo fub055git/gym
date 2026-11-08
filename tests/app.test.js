@@ -260,15 +260,61 @@ test('supersets: a short switch to the partner, then the longer of the two rests
   a.app.startWorkout();
   const ex = a.get('activeSession').exercises;
   const fp = ex.findIndex(e => e.name === 'Face Pulls');
-  const curl = ex.findIndex(e => e.name === 'Incline Dumbbell Curl');
+  const curl = ex.findIndex(e => e.name === 'Cable Curl');
   tick(a, fp, 0);
   assert.equal(a.app.restRemaining(), 20);
-  assert.match(a.get('activeSession').restLabel, /Incline Dumbbell Curl/);
+  assert.match(a.get('activeSession').restLabel, /Cable Curl/);
   tick(a, curl, 0);
   assert.equal(a.app.restRemaining(), 100);
   // Face pulls have a third set the curl doesn't, so that one gets the full rest straight away
   tick(a, fp, 1); tick(a, curl, 1); tick(a, fp, 2);
   assert.equal(a.app.restRemaining(), 100);
+});
+
+// Swaps the exercise at ei for name, as if picked in the swap dialog
+function swap(a, ei, name) {
+  const real = a.app.document.querySelector;
+  a.app.document.querySelector = sel => (sel === '#swap-name' ? { value: name } : real(sel));
+  a.app.openSwap(ei);
+  a.app.applySwap();
+  a.app.document.querySelector = real;
+}
+
+test('supersets: Upper A pairs face pulls with a cable curl, so both are at one cable station', () => {
+  const a = loadApp();
+  const upperA = a.get('PROGRAMS')['ul-v3'].sessions.upperA.exercises;
+  assert.equal(upperA.find(e => e.name === 'Face Pulls').pair, 'Cable Curl');
+  assert.ok(!upperA.some(e => e.name === 'Incline Dumbbell Curl'));
+});
+
+test('supersets: swapping either half keeps the superset, and swapping back restores it', () => {
+  const a = loadApp({ program: 'ul-v3' });
+  a.set('pickedSession', 'upperA');
+  a.app.startWorkout();
+  const ex = () => a.get('activeSession').exercises;
+  const fp = ex().findIndex(e => e.name === 'Face Pulls');
+  const curl = ex().findIndex(e => e.name === 'Cable Curl');
+
+  swap(a, curl, 'Cable Rope Hammer Curl');
+  assert.equal(ex()[curl].pair, 'Face Pulls');
+  assert.equal(a.app.supersetPartner(ex()[fp]).name, 'Cable Rope Hammer Curl');
+  tick(a, fp, 0);
+  assert.match(a.get('activeSession').restLabel, /Cable Rope Hammer Curl/);
+
+  swap(a, fp, 'Reverse Pec Deck');
+  assert.equal(a.app.supersetPartner(ex()[curl]).name, 'Reverse Pec Deck');
+
+  swap(a, curl, 'Cable Curl');
+  assert.equal(ex()[curl].swappedFrom, undefined);
+  assert.equal(a.app.supersetPartner(ex()[fp]).name, 'Cable Curl');
+});
+
+test('supersets: a lift with no partner gains none when swapped', () => {
+  const a = loadApp({ program: 'ul-v3' });
+  a.set('pickedSession', 'upperA');
+  a.app.startWorkout();
+  swap(a, 0, 'Seated Cable Chest Press');
+  assert.equal(a.get('activeSession').exercises[0].pair, undefined);
 });
 
 // ── Program edits ────────────────────────────────────────────
