@@ -922,8 +922,8 @@ const UL3 = {
     { id: 'u3-pullthrough', name: 'Cable Pull-Through', sets: 2, reps: '12–15', probe: true, until: 2, notes: 'Hinge slot until the dumbbell RDL unlocks. Hips back to the wall behind you, spine straight, squeeze the glutes to stand. Stop and log if anything pulls.' },
     RDL,
     { ...byId('B', 'legs', 'bl1'), sets: 2 },
-    pairWith(byId('B', 'legs', 'bl2'), 'Seated Calf Raise'),
-    pairWith(byId('B', 'legs', 'bl5'), 'Lying Leg Curl'),
+    byId('B', 'legs', 'bl2'),
+    byId('B', 'legs', 'bl5'),
   ]),
   upperB: ul3Session('Upper B', 'Shoulders, Back, Chest, Arms', 'B', 3, 'upper', [
     // The new overhead lift goes first, while you're fresh
@@ -932,8 +932,8 @@ const UL3 = {
     byId('B', 'pull', 'bpl1'),
     byId('B', 'pull', 'bpl2'),
     { ...byId('A', 'push', 'ap3'), sets: 2 },
-    pairWith(byId('A', 'push', 'ap4'), 'Seated Hammer Curl', { sets: 2 }),
-    pairWith(byId('B', 'pull', 'bpl4'), 'Cable Tricep Pushdown', { sets: 2 }),
+    { ...byId('A', 'push', 'ap4'), sets: 2 },
+    { ...byId('B', 'pull', 'bpl4'), sets: 2 },
     FARMER_CARRY,
   ]),
 };
