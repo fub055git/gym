@@ -217,6 +217,11 @@ const LIBRARY = {
     'Pads on the outside of the upper arms.',
     'Lift to shoulder height, pause, lower slowly.',
     'Shoulders stay down away from the ears.'] },
+  'Seated Dumbbell Lateral Raise': { area: 'Push', reps: '12–15', cues: [
+    'Sit tall on a bench, back upright, dumbbells by your sides, palms in.',
+    'Raise out to the side leading with the elbows, to just below shoulder height.',
+    'Lower over 2–3 s; no shrugging, no swing.',
+    'Light: the left arm sets the weight.'] },
   'Cable Tricep Pushdown': { area: 'Arms', reps: '12–15', cues: [
     'Elbows pinned to your sides.',
     'Push down to full extension, squeeze, let the forearms rise back to parallel.',
@@ -225,6 +230,11 @@ const LIBRARY = {
     'Elbow pinned to your side.',
     'Full extension, brief squeeze, slow return.',
     'Left arm sets the weight.'] },
+  'Assisted Dip': { area: 'Arms', compound: true, reps: '8–10', cues: [
+    'Kneel or stand on the assist pad, hands on the handles, arms straight, shoulders pulled down away from the ears.',
+    'Lower with the elbows going back and the body slightly forward, until the upper arms are level with the floor. No deeper.',
+    'Press back up to straight arms without shrugging.',
+    'The weight you log is the assistance: progress means less of it. If the left shoulder blade slides forward, the set ends.'] },
   'Seated Dip Machine': { area: 'Arms', reps: '10–12', cues: [
     'Back on the pad, shoulders down.',
     'Push the handles down to full extension.',
@@ -286,6 +296,11 @@ const LIBRARY = {
     'Curl up, squeeze, lower slowly to a straight arm.',
     'No hip swing: glutes squeezed, ribs down. Too heavy if the hips move.',
     'For the incline-curl stretch: one handle, face away from the stack, arm slightly behind you.'] },
+  'Seated Preacher Curl': { area: 'Arms', reps: '10–12', cues: [
+    'Seat set so the backs of the upper arms lie flat on the arm pad, armpits at its top edge.',
+    'Curl up without the elbows lifting off the pad.',
+    'Lower slowly to almost straight; don\'t drop into the bottom.',
+    'Machine, or a preacher bench with dumbbells: the left arm sets the weight.'] },
   'Cable Rope Hammer Curl': { area: 'Arms', reps: '10–12', cues: [
     'Rope on a low pulley, palms facing each other.',
     'Elbows pinned; curl to shoulder height.',
@@ -551,7 +566,7 @@ function libraryFlags(name) {
 // <option>s for every library exercise, grouped by area. Barbell squats, hinges and standing presses
 // are marked as waiting for the review, except in a program built around them.
 function libraryOptionsHTML(program = programId) {
-  const held = n => LIBRARY[n].restricted && !(PROGRAMS[program] && PROGRAMS[program].barbell);
+  const held = n => LIBRARY[n].restricted && !(PROGRAMS[program] && PROGRAMS[program].barbell) && !allowedEarly(n, program);
   return '<option value="">Pick from all exercises…</option>' + LIBRARY_AREAS.map(area => `
     <optgroup label="${area}">${Object.keys(LIBRARY).filter(n => LIBRARY[n].area === area)
       .map(n => `<option value="${esc(n)}">${esc(n)}${held(n) ? ' (after review)' : ''}</option>`).join('')}</optgroup>`).join('');
@@ -879,14 +894,14 @@ const PROBE = { probe: true };
 const REENTRY_GATES = ['Goblet Squat', 'Dumbbell RDL', 'Seated Dumbbell Overhead Press'];
 
 // ── Upper/Lower v3: re-entry ─────────────────────────────────
-// The PPL v2 re-entry inside a 4-day upper/lower rotation: each muscle and the goblet squat twice a
+// The PPL v2 re-entry inside a six-session (A/B/C) upper/lower rotation: each muscle and the goblet squat twice a
 // week, about an hour a session. Built from the v1/v2 exercise objects, so ids (and program edits) carry over.
 // pair — the other half of a superset: alternate sets, short switch rest between them
 const pairWith = (ex, partner, extra) => ({ ...ex, pair: partner, ...extra });
 const { days: _ohpDays, ...OHP_ANY_DAY } = OHP;
 
 const UL3_CONSTRAINTS = [
-  ...V2_CONSTRAINTS,
+  ...V2_CONSTRAINTS.map(c => c.startsWith('No barbell squat') ? `${c} The barbell deadlift is the exception: after PhysioFlex cleared all exercises at light weights (8 Nov 2026), it starts now on Lower C, empty bar from blocks, alongside the current phase's lift.` : c),
   'Supersets (⇄): alternate a set of each, with a short switch in between and the full rest after both. The main lifts are never supersetted.',
 ];
 
@@ -903,8 +918,8 @@ const UL3 = {
   lowerA: ul3Session('Lower A', 'Squat, Legs & Core', 'A', 0, 'lower', [
     GOBLET,
     byId('A', 'legs', 'al1'),
-    pairWith(byId('A', 'legs', 'al2'), 'Seated Calf Raise'),
-    pairWith(byId('A', 'legs', 'al5'), 'Seated Leg Curl'),
+    byId('A', 'legs', 'al2'),
+    byId('A', 'legs', 'al5'),
     { ...byId('A', 'legs', 'al6'), sets: 2 },
   ]),
   upperA: ul3Session('Upper A', 'Chest, Back, Shoulders, Arms', 'A', 1, 'upper', [
@@ -919,8 +934,8 @@ const UL3 = {
   ]),
   lowerB: ul3Session('Lower B', 'Squat, Hinge & Legs', 'B', 2, 'lower', [
     GOBLET,
-    { id: 'u3-pullthrough', name: 'Cable Pull-Through', sets: 2, reps: '12–15', probe: true, until: 2, notes: 'Hinge slot until the dumbbell RDL unlocks. Hips back to the wall behind you, spine straight, squeeze the glutes to stand. Stop and log if anything pulls.' },
     RDL,
+    { id: 'u3-hipthrust', name: 'Machine Hip Thrust', sets: 3, reps: '10–12', probe: true, notes: 'Glutes without loading the spine. Upper back on the pad, chin tucked, ribs down; finish with the hips level with the knees and squeeze 1 s. If the low back works more than the glutes, lower the weight. Stop and log if anything pulls.' },
     { ...byId('B', 'legs', 'bl1'), sets: 2 },
     byId('B', 'legs', 'bl2'),
     byId('B', 'legs', 'bl5'),
@@ -935,6 +950,21 @@ const UL3 = {
     { ...byId('A', 'push', 'ap4'), sets: 2 },
     { ...byId('B', 'pull', 'bpl4'), sets: 2 },
     FARMER_CARRY,
+  ]),
+  lowerC: ul3Session('Lower C', 'Squat, Deadlift & Single-Leg', 'C', 4, 'lower', [
+    GOBLET,
+    { id: 'u3-deadlift', name: 'Barbell Deadlift', sets: 3, reps: '5', gated: 1, notes: 'Empty bar (20 kg) on blocks, rack pins or 5 kg bumper plates so it starts at normal height. Every rep a single: set up, brace, pull, stand, lower, reset. Practice, not load: add weight only after 2 sessions where every rep looked the same and nothing pulled.' },
+    { id: 'u3-slpress', name: 'Single-Leg Leg Press', sets: 3, reps: '10–12', unilateral: true, notes: 'About 40% of your two-leg weight. Same back-flat depth rule. Left leg first; it sets the weight.' },
+    { id: 'u3-calfpress', name: 'Calf Press on the Leg Press', sets: 2, reps: '15', notes: 'Same machine, straight after the single-leg press. Safety catches set, back flat to the pad, full stretch, no bounce.' },
+    { id: 'u3-sideplank', name: 'Side Plank', sets: 2, reps: '20–30 s per side', unilateral: true, bodyweight: true, notes: 'Left side first. Log the seconds in the reps box.' },
+  ]),
+  upperC: ul3Session('Upper C', 'Incline, Dips, Shoulders & Arms', 'C', 5, 'upper', [
+    { id: 'u3-incline', name: 'Incline Dumbbell Press', sets: 3, reps: '8–10', notes: 'Bench at about 30°. Blades set against the bench, the same left-blade rule as the chest press. Left side sets the weight.' },
+    { id: 'u3-slpulldown', name: 'Single-Arm Cable Pulldown (kneeling)', sets: 3, reps: '10–12', unilateral: true, notes: 'Half-kneeling, torso tall, elbow to the back pocket. Left arm first; it sets the weight.' },
+    { id: 'u3-dblateral', name: 'Seated Dumbbell Lateral Raise', sets: 3, reps: '12–15', notes: 'Seated, back upright, light. Lead with the elbows to just below shoulder height, 2–3 s down.' },
+    { id: 'u3-dip', name: 'Assisted Dip', sets: 3, reps: '8–10', notes: 'New lift: start with plenty of assistance; upper arms level with the floor at the bottom, no deeper. Log the assistance as the weight. Progress is less of it, so read an "increment" prompt as one step less help. If the left blade slides forward, the set ends.' },
+    { id: 'u3-revpec', name: 'Reverse Pec Deck', sets: 2, reps: '15', notes: 'Chest on the pad, arms long, squeeze the shoulder blades, no shrug.' },
+    { id: 'u3-preacher', name: 'Seated Preacher Curl', sets: 2, reps: '10–12', notes: 'Upper arms flat on the pad, elbows stay down, slow to almost straight. Left arm sets the weight.' },
   ]),
 };
 
@@ -1013,10 +1043,11 @@ const PROGRAMS = {
     sessions: pplSessions(PPL_V2)
   },
   'ul-v3': {
-    name: 'Upper/Lower v3: re-entry (4-day)',
+    name: 'Upper/Lower v3: re-entry (A/B/C rotation)',
     constraints: UL3_CONSTRAINTS,
     gates: REENTRY_GATES,
-    rotation: ['lowerA', 'upperA', 'lowerB', 'upperB'],
+    allow: ['Barbell Deadlift'],
+    rotation: ['lowerA', 'upperA', 'lowerB', 'upperB', 'lowerC', 'upperC'],
     sessions: UL3
   },
   'ul-v2': {
@@ -1743,10 +1774,17 @@ function setCuesOpen(ei, open) {
   saveSession();
 }
 
+// allow — restricted lifts a program has started before the review (Upper/Lower v3's deadlift)
+function allowedEarly(name, program) {
+  const p = PROGRAMS[program];
+  return !!(p && p.allow && p.allow.includes(name));
+}
+
 // A lift the program doesn't allow yet. Barbell squats and hinges wait for the review in PPL v2;
 // v2's new lifts wait for their phase (one new lift at a time); v1 and Upper/Lower hold all of them.
 function restrictionWarning(name, program) {
   const lib = LIBRARY[name] || {};
+  if (allowedEarly(name, program)) return '';
   const gate = REENTRY_GATES.indexOf(name) + 1;
   if (!lib.restricted && !gate) return '';
   if (PROGRAMS[program] && PROGRAMS[program].barbell) return '';
@@ -2037,6 +2075,9 @@ const SUBSTITUTES = {
   'Incline Dumbbell Curl': [{ name: 'Seated Hammer Curl' }, { name: 'Cable Curl', notes: 'Elbows pinned, no swing.' }],
   'Cable Curl': [{ name: 'Cable Rope Hammer Curl', notes: 'Same pulley, rope attachment. Elbows pinned, no swing.' }, { name: 'Incline Dumbbell Curl' }, { name: 'Seated Hammer Curl' }],
   'Seated Hammer Curl': [{ name: 'Incline Dumbbell Curl' }, { name: 'Cable Rope Hammer Curl', notes: 'Elbows pinned, no swing.' }],
+  'Seated Preacher Curl': [{ name: 'Cable Curl', notes: 'Elbows pinned, no swing.' }, { name: 'Seated Hammer Curl' }],
+  'Assisted Dip': [{ name: 'Seated Dip Machine', notes: 'Back on the pad, elbows tucked, no shrug.' }, { name: 'Cable Tricep Pushdown' }],
+  'Seated Dumbbell Lateral Raise': [{ name: 'Seated Cable Lateral Raise', unilateral: true, notes: 'Seated, back upright, lead with the elbow to just below shoulder height.' }, { name: 'Machine Lateral Raise' }],
   'Leg Press': [{ name: 'Single-Leg Leg Press', unilateral: true, notes: 'Same back-flat rule, lighter. Left leg sets the weight.' }, { name: 'Leg Extension' }],
   'Seated Leg Curl': [{ name: 'Lying Leg Curl' }],
   'Lying Leg Curl': [{ name: 'Seated Leg Curl' }],

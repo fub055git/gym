@@ -142,6 +142,42 @@ test('Upper/Lower v3: RDL from phase 2 on Lower B, seated DB press first on Uppe
   assert.ok(names(a, 'ul-v3', 'upperA', 1, 3).includes('Arnold Press'));
 });
 
+test('Upper/Lower v3: six-session rotation with Lower C and Upper C after Upper B', () => {
+  const a = loadApp();
+  const v3 = a.get('PROGRAMS')['ul-v3'];
+  assert.deepEqual(plain(v3.rotation), ['lowerA', 'upperA', 'lowerB', 'upperB', 'lowerC', 'upperC']);
+  assert.deepEqual(names(a, 'ul-v3', 'lowerC', 4, 1),
+    ['Goblet Squat', 'Barbell Deadlift', 'Single-Leg Leg Press', 'Calf Press on the Leg Press', 'Side Plank']);
+  assert.deepEqual(names(a, 'ul-v3', 'upperC', 5, 1),
+    ['Incline Dumbbell Press', 'Single-Arm Cable Pulldown (kneeling)', 'Seated Dumbbell Lateral Raise', 'Assisted Dip', 'Reverse Pec Deck', 'Seated Preacher Curl']);
+  // The history after Upper B moves on to Lower C, and Upper C wraps back to Lower A
+  a.set('programId', 'ul-v3');
+  a.set('history', [{ program: 'ul-v3', session: 'upperB', exercises: [] }]);
+  assert.equal(a.app.nextRotationKey(), 'lowerC');
+  a.set('history', [{ program: 'ul-v3', session: 'upperC', exercises: [] }]);
+  assert.equal(a.app.nextRotationKey(), 'lowerA');
+});
+
+test('Upper/Lower v3: the deadlift starts now with a symptom check; other barbell lifts still wait', () => {
+  const a = loadApp();
+  const dl = a.app.getExercisesFor('ul-v3', 'lowerC', 4, 1).find(e => e.name === 'Barbell Deadlift');
+  assert.ok(dl.gated, 'symptom check');
+  assert.equal(a.app.restrictionWarning('Barbell Deadlift', 'ul-v3'), '');
+  assert.match(a.app.restrictionWarning('Barbell RDL', 'ul-v3'), /PhysioFlex review/);
+  const opts = a.app.libraryOptionsHTML('ul-v3');
+  assert.doesNotMatch(opts, /Barbell Deadlift \(after review\)/);
+  assert.match(opts, /Barbell RDL \(after review\)/);
+  assert.ok(a.get('PROGRAMS')['ul-v3'].constraints.some(c => c.includes('deadlift is the exception')));
+});
+
+test('Upper/Lower v3: Lower B has the hip thrust instead of the pull-through, in every phase', () => {
+  const a = loadApp();
+  for (const phase of [1, 2, 3, 4]) {
+    const lowerB = names(a, 'ul-v3', 'lowerB', 2, phase);
+    assert.ok(lowerB.includes('Machine Hip Thrust') && !lowerB.includes('Cable Pull-Through'), `phase ${phase}`);
+  }
+});
+
 test('re-entry programs do not call the Arnold press the only cleared overhead lift', () => {
   const a = loadApp();
   for (const [program, key, day] of [['ppl-v2', 'A-push', 0], ['ul-v3', 'upperA', 1], ['ul-v3', 'upperB', 3]]) {
@@ -285,6 +321,13 @@ test('supersets: Upper A pairs face pulls with a cable curl, so both are at one 
   const upperA = a.get('PROGRAMS')['ul-v3'].sessions.upperA.exercises;
   assert.equal(upperA.find(e => e.name === 'Face Pulls').pair, 'Cable Curl');
   assert.ok(!upperA.some(e => e.name === 'Incline Dumbbell Curl'));
+});
+
+test('supersets: Upper A face pulls + cable curl is the only superset left in Upper/Lower v3', () => {
+  const a = loadApp();
+  const sessions = a.get('PROGRAMS')['ul-v3'].sessions;
+  const paired = Object.values(sessions).flatMap(s => s.exercises.filter(e => e.pair).map(e => e.name));
+  assert.deepEqual(paired.sort(), ['Cable Curl', 'Face Pulls']);
 });
 
 test('supersets: swapping either half keeps the superset, and swapping back restores it', () => {
@@ -527,7 +570,8 @@ test('barbell basics: the barbell lifts carry no restriction warning there, but 
   const { app } = loadApp();
   for (const lift of ['Barbell Back Squat', 'Barbell Deadlift', 'Barbell Overhead Press', 'Front Squat', 'Sumo Deadlift']) {
     assert.equal(app.restrictionWarning(lift, 'bb-v1'), '', lift);
-    assert.match(app.restrictionWarning(lift, 'ul-v3'), /PhysioFlex review/, lift);
+    assert.match(app.restrictionWarning(lift, 'ppl-v2'), /PhysioFlex review/, lift);
+    if (lift !== 'Barbell Deadlift') assert.match(app.restrictionWarning(lift, 'ul-v3'), /PhysioFlex review/, lift);
   }
   assert.doesNotMatch(app.libraryOptionsHTML('bb-v1'), /after review/);
   assert.match(app.libraryOptionsHTML('ul-v3'), /Front Squat \(after review\)/);
