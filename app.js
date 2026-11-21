@@ -913,6 +913,8 @@ function ul3Session(label, subtitle, week, dayIndex, type, exercises) {
 }
 
 const FARMER_CARRY = { id: 'u3-carry', name: 'Farmer Carry', sets: 2, reps: '30–40 m', notes: 'Your usual 16 kg per hand. Log the weight per hand, and metres in the reps box. Left grip governs: if it starts to open, the set ends.' };
+// Core for Lower B and Lower C (Lower A has the Pallof press)
+const SIDE_PLANK = { id: 'u3-sideplank', name: 'Side Plank', sets: 2, reps: '20–30 s per side', unilateral: true, bodyweight: true, notes: 'Left side first. Log the seconds in the reps box.' };
 
 const UL3 = {
   lowerA: ul3Session('Lower A', 'Squat, Legs & Core', 'A', 0, 'lower', [
@@ -939,6 +941,7 @@ const UL3 = {
     { ...byId('B', 'legs', 'bl1'), sets: 2 },
     byId('B', 'legs', 'bl2'),
     byId('B', 'legs', 'bl5'),
+    SIDE_PLANK,
   ]),
   upperB: ul3Session('Upper B', 'Shoulders, Back, Chest, Arms', 'B', 3, 'upper', [
     // The new overhead lift goes first, while you're fresh
@@ -956,7 +959,7 @@ const UL3 = {
     { id: 'u3-deadlift', name: 'Barbell Deadlift', sets: 3, reps: '5', gated: 1, notes: 'Empty bar (20 kg) on blocks, rack pins or 5 kg bumper plates so it starts at normal height. Every rep a single: set up, brace, pull, stand, lower, reset. Practice, not load: add weight only after 2 sessions where every rep looked the same and nothing pulled.' },
     { id: 'u3-slpress', name: 'Single-Leg Leg Press', sets: 3, reps: '10–12', unilateral: true, notes: 'About 40% of your two-leg weight. Same back-flat depth rule. Left leg first; it sets the weight.' },
     { id: 'u3-calfpress', name: 'Calf Press on the Leg Press', sets: 2, reps: '15', notes: 'Same machine, straight after the single-leg press. Safety catches set, back flat to the pad, full stretch, no bounce.' },
-    { id: 'u3-sideplank', name: 'Side Plank', sets: 2, reps: '20–30 s per side', unilateral: true, bodyweight: true, notes: 'Left side first. Log the seconds in the reps box.' },
+    SIDE_PLANK,
   ]),
   upperC: ul3Session('Upper C', 'Incline, Dips, Shoulders & Arms', 'C', 5, 'upper', [
     { id: 'u3-incline', name: 'Incline Dumbbell Press', sets: 3, reps: '8–10', notes: 'Bench at about 30°. Blades set against the bench, the same left-blade rule as the chest press. Left side sets the weight.' },

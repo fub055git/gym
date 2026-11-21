@@ -170,11 +170,12 @@ test('Upper/Lower v3: the deadlift starts now with a symptom check; other barbel
   assert.ok(a.get('PROGRAMS')['ul-v3'].constraints.some(c => c.includes('deadlift is the exception')));
 });
 
-test('Upper/Lower v3: Lower B has the hip thrust instead of the pull-through, in every phase', () => {
+test('Upper/Lower v3: Lower B has the hip thrust instead of the pull-through and ends with a side plank, in every phase', () => {
   const a = loadApp();
   for (const phase of [1, 2, 3, 4]) {
     const lowerB = names(a, 'ul-v3', 'lowerB', 2, phase);
     assert.ok(lowerB.includes('Machine Hip Thrust') && !lowerB.includes('Cable Pull-Through'), `phase ${phase}`);
+    assert.equal(lowerB[lowerB.length - 1], 'Side Plank', `phase ${phase}: side plank last`);
   }
 });
 
