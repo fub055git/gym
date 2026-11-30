@@ -1,5 +1,5 @@
 // Checks for the parts of the app where a silent mistake matters most: the re-entry phase gates,
-// symptom reports, program edits, rest and supersets, warm-ups, warnings and the physio report.
+// workouts without a symptom check, program edits, rest and supersets, warm-ups, warnings and the physio report.
 // Run with: npm test   (or: node --test "tests/*.test.js")
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,7 +11,8 @@ const plain = v => JSON.parse(JSON.stringify(v));
 
 const iso = daysAgo => new Date(Date.now() - daysAgo * DAY).toISOString();
 
-// One logged exercise. result: 'clean' | 'no-control' | 'symptoms' | 'none' (no check recorded)
+// One logged exercise. result: 'none' (no check, as the app logs now), or one of the results the
+// old symptom check recorded: 'clean' | 'no-control' | 'symptoms'
 function lift(name, result, { done = 3, sets = 3, weight = 8 } = {}) {
   const probeResult = {
     clean: { status: 'no symptoms', control: 'yes' },
@@ -75,7 +76,19 @@ test('gates: tempo or left side not in control is not clean', () => {
   assert.equal(a.app.gateStatus('Goblet Squat').streak, 3);
 });
 
-test('gates: an unfinished session is not clean', () => {
+test('gates: with no symptom check, 4 sessions with every set done spread over 2+ weeks unlock phase 2', () => {
+  const a = appWithHistory([goblet(20, 'none'), goblet(17, 'none'), goblet(14, 'none'), goblet(11, 'none')]);
+  assert.equal(a.app.currentPhase(), 2);
+});
+
+test('gates: old and new workouts count together in one streak', () => {
+  const a = appWithHistory([goblet(20, 'clean'), goblet(17, 'clean'), goblet(14, 'none'), goblet(11, 'none')]);
+  assert.equal(a.app.currentPhase(), 2);
+});
+
+test('gates: an unfinished session is not clean, with or without a check', () => {
+  assert.equal(appWithHistory([goblet(5, 'none', { done: 2 })]).app.gateStatus('Goblet Squat').streak, 0);
+
   const a = appWithHistory([goblet(5, 'clean', { done: 2 })]);
   assert.equal(a.app.gateStatus('Goblet Squat').streak, 0);
 });
@@ -158,10 +171,10 @@ test('Upper/Lower v3: six-session rotation with Lower C and Upper C after Upper 
   assert.equal(a.app.nextRotationKey(), 'lowerA');
 });
 
-test('Upper/Lower v3: the deadlift starts now with a symptom check; other barbell lifts still wait', () => {
+test('Upper/Lower v3: the deadlift starts now as a new lift; other barbell lifts still wait', () => {
   const a = loadApp();
   const dl = a.app.getExercisesFor('ul-v3', 'lowerC', 4, 1).find(e => e.name === 'Barbell Deadlift');
-  assert.ok(dl.gated, 'symptom check');
+  assert.ok(dl.gated, 'new lift');
   assert.equal(a.app.restrictionWarning('Barbell Deadlift', 'ul-v3'), '');
   assert.match(a.app.restrictionWarning('Barbell RDL', 'ul-v3'), /PhysioFlex review/);
   const opts = a.app.libraryOptionsHTML('ul-v3');
@@ -170,11 +183,11 @@ test('Upper/Lower v3: the deadlift starts now with a symptom check; other barbel
   assert.ok(a.get('PROGRAMS')['ul-v3'].constraints.some(c => c.includes('deadlift is the exception')));
 });
 
-test('Upper/Lower v3: Lower B has the hip thrust instead of the pull-through and ends with a side plank, in every phase', () => {
+test('Upper/Lower v3: Lower B has no hip thrust or pull-through and ends with a side plank, in every phase', () => {
   const a = loadApp();
   for (const phase of [1, 2, 3, 4]) {
     const lowerB = names(a, 'ul-v3', 'lowerB', 2, phase);
-    assert.ok(lowerB.includes('Machine Hip Thrust') && !lowerB.includes('Cable Pull-Through'), `phase ${phase}`);
+    assert.ok(!lowerB.includes('Machine Hip Thrust') && !lowerB.includes('Cable Pull-Through'), `phase ${phase}`);
     assert.equal(lowerB[lowerB.length - 1], 'Side Plank', `phase ${phase}: side plank last`);
   }
 });
@@ -189,7 +202,7 @@ test('re-entry programs do not call the Arnold press the only cleared overhead l
   assert.ok(v1.notes.includes('Only cleared'));
 });
 
-// ── Symptom reports through a workout ────────────────────────
+// ── Workouts without a symptom check ─────────────────────────
 function startLegs(a) {
   a.set('programId', 'ppl-v2');
   a.set('schedule', { week: 'A', dayIndex: 2 });
@@ -204,37 +217,33 @@ function tick(a, ei, si) {
   a.app.toggleSet(ei, si);
 }
 
-function reportSymptoms(a, ei) {
-  a.app.setProbe(ei, 'symptoms');
-  a.app.updateProbe(ei, 'side', 'Centre');
-  a.app.updateProbe(ei, 'location', 'low back');
-  a.app.updateProbe(ei, 'sensation', '4');
-}
-
-test('symptom check: a new lift needs the tempo/left-side answer, symptoms need their details', () => {
+test('no symptom check: no exercise card shows one, in any program', () => {
   const a = loadApp();
-  const s = startLegs(a);
-  const g = s.exercises[0];
-  assert.equal(g.name, 'Goblet Squat');
-  tick(a, 0, 0);
-  assert.equal(a.app.probeUnreported(g), true);
-  a.app.setProbe(0, 'no symptoms');
-  assert.equal(a.app.probeUnreported(g), true);
-  a.app.updateProbe(0, 'control', 'yes');
-  assert.equal(a.app.probeUnreported(g), false);
-  a.app.setProbe(0, 'symptoms');
-  assert.equal(a.app.probeUnreported(g), true);
+  for (const [id, program] of Object.entries(a.get('PROGRAMS'))) {
+    for (const key of Object.keys(program.sessions)) {
+      a.set('programId', id);
+      a.set('pickedSession', key);
+      a.set('activeSession', null);
+      a.app.startWorkout();
+      a.get('activeSession').exercises.forEach((ex, ei) => {
+        const html = a.app.exerciseCardHTML(ex, ei, true);
+        assert.doesNotMatch(html, /Symptom check|Probe result|No symptoms|setProbe/, `${id} ${key} ${ex.name}`);
+      });
+    }
+  }
 });
 
-test('finishing: a workout stopped by symptoms before any set is ticked is saved, not discarded', () => {
+test('no symptom check: a new lift and a probe finish and save without being asked for one', () => {
   const a = loadApp();
-  startLegs(a);
-  reportSymptoms(a, 0);
+  const s = startLegs(a);
+  assert.equal(s.exercises[0].name, 'Goblet Squat');
+  s.exercises.forEach((ex, ei) => ex.sets.forEach((_, si) => tick(a, ei, si)));
   a.app.finishWorkout();
-  const history = plain(a.get('history'));
-  assert.equal(history.length, 1);
-  assert.equal(history[0].exercises[0].probeResult.status, 'symptoms');
-  assert.ok(!a.dialogs.some(d => d.includes('Discard')));
+  assert.ok(!a.dialogs.some(d => d.startsWith('alert:')), a.dialogs.join(' | '));
+  const rec = plain(a.get('history'))[0];
+  assert.ok(rec, 'saved');
+  assert.ok(rec.exercises.every(e => !('probeResult' in e)));
+  assert.equal(a.app.gateStatus('Goblet Squat').streak, 1, 'every set done counts as clean');
 });
 
 test('finishing: a workout with nothing logged is offered for discard', () => {
@@ -245,21 +254,16 @@ test('finishing: a workout with nothing logged is offered for discard', () => {
   assert.equal(a.get('history').length, 0);
 });
 
-test('remove: a new lift with a ticked set must be reported first, then is kept for history', () => {
+test('remove: a new lift with a ticked set is kept for history, without asking for a check', () => {
   const a = loadApp();
   startLegs(a);
   tick(a, 0, 0);
   a.app.removeExercise(0);
-  assert.equal(a.get('activeSession').exercises[0].name, 'Goblet Squat', 'blocked until reported');
-  assert.ok(a.dialogs.some(d => d.startsWith('alert: Record the symptom check')));
-
-  reportSymptoms(a, 0);
-  a.app.removeExercise(0);
   assert.notEqual(a.get('activeSession').exercises[0].name, 'Goblet Squat');
+  assert.ok(!a.dialogs.some(d => d.startsWith('alert:')));
   a.app.finishWorkout();
   const saved = plain(a.get('history'))[0].exercises.find(e => e.name === 'Goblet Squat');
   assert.equal(saved.removed, true);
-  assert.equal(saved.probeResult.status, 'symptoms');
   assert.equal(saved.sets.filter(s => s.completed).length, 1);
 });
 
@@ -268,14 +272,21 @@ test('remove: a plain exercise is dropped and listed as removed', () => {
   startLegs(a);
   a.app.removeExercise(1);
   a.get('activeSession').exercises.forEach((_, i) => tick(a, i, 0));
-  a.app.setProbe(0, 'no symptoms');
-  a.app.updateProbe(0, 'control', 'yes');
-  const pull = a.get('activeSession').exercises.findIndex(e => e.name === 'Cable Pull-Through');
-  a.app.setProbe(pull, 'no symptoms');
   a.app.finishWorkout();
   const rec = plain(a.get('history'))[0];
   assert.deepEqual(rec.skipped, ['Leg Press']);
   assert.ok(!rec.exercises.some(e => e.name === 'Leg Press'));
+});
+
+test('history: an old workout shows its logged check but the edit form has no check to change', () => {
+  const a = appWithHistory([goblet(3, 'symptoms')]);
+  let html = '';
+  a.app.document.querySelector = sel => (sel === '#detail-content'
+    ? { set innerHTML(v) { html = v; } } : a.app.document.body);
+  a.app.showHistoryDetail(0);
+  assert.match(html, /Probe: symptoms — Centre, low back, 3\/10/);
+  a.app.showHistoryDetail(0, true);
+  assert.doesNotMatch(html, /edit-status|Symptom check/);
 });
 
 // ── Rest and supersets ───────────────────────────────────────
@@ -432,7 +443,7 @@ test('warnings: barbell squats and hinges wait for the review; v2 lifts wait for
 });
 
 // ── Physio report ────────────────────────────────────────────
-test('report: symptoms, every symptom-checked lift and probes in the period, nothing older', () => {
+test('report: old symptoms, every new lift and probes in the period, nothing older', () => {
   const a = appWithHistory([
     workout(60, [lift('Goblet Squat', 'symptoms')]),
     workout(10, [lift('Goblet Squat', 'symptoms', { done: 0 })], { notes: 'Pulled on set 1' }),
@@ -445,6 +456,13 @@ test('report: symptoms, every symptom-checked lift and probes in the period, not
   const text = a.app.reportText(a.app.buildReport('28'));
   assert.match(text, /SYMPTOMS \(1\)/);
   assert.match(text, /Pulled on set 1/);
+});
+
+test('report: a lift logged without a check reads as clean or not all sets done', () => {
+  const { app } = loadApp();
+  assert.equal(app.checkText(lift('Goblet Squat', 'none')), 'clean');
+  assert.equal(app.checkText(lift('Goblet Squat', 'none', { done: 2 })), 'not all sets done');
+  assert.equal(app.checkText(lift('Goblet Squat', 'no-control')), 'tempo or left side NOT in control');
 });
 
 test('report: sets read as load × reps with RIR, and unfinished sets are counted', () => {
@@ -578,7 +596,7 @@ test('barbell basics: the barbell lifts carry no restriction warning there, but 
   assert.match(app.libraryOptionsHTML('ul-v3'), /Front Squat \(after review\)/);
 });
 
-test('barbell basics: squats, deadlifts and the standing press keep their symptom check', () => {
+test('barbell basics: squats, deadlifts and the standing press are marked as new lifts', () => {
   const a = loadApp({ program: 'bb-v1' });
   const all = Object.keys(a.get('PROGRAMS')['bb-v1'].sessions)
     .flatMap(key => plain(a.app.getExercisesFor('bb-v1', key, 0, 1)));

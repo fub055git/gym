@@ -14,7 +14,7 @@ const CONSTRAINTS = [
 // Every exercise the app knows, with general technique cues. A program's own note for an exercise
 // (its spine-safe rules) is shown above these cues; the cues are how to do the lift itself.
 //   compound — multi-joint, rests longer      rest — seconds, overrides the compound default
-//   report   — needs a symptom check, counts like a new lift      probe — a re-entry probe
+//   report   — counts like a new lift      probe — a re-entry probe
 //   restricted — loaded squat or hinge from a barbell: warns until the plan allows it
 const LIBRARY = {
   // Legs
@@ -803,7 +803,7 @@ const V2_CONSTRAINTS = [
   'Submaximal always: 2–3 reps in reserve. The first 2 sessions of any new lift: 4–5 RIR, technique only.',
   'Left side governs on unilateral and dumbbell work. Right matches, never exceeds.',
   'Tempo: 2–3 s down, controlled up. No bouncing out of the bottom.',
-  'One new lift at a time. The next unlocks after 4 clean sessions in a row (no symptoms, tempo held, left side in control), and not before 2 weeks on the current one.',
+  'One new lift at a time. The next unlocks after 4 clean sessions in a row (every planned set done), and not before 2 weeks on the current one.',
   'Stop and log: a lumbar pull or stretch, a sharp or radiating feeling, or the left blade losing position ends the set. Log it, report it to PhysioFlex, and don\'t repeat the lift until it has been reviewed.',
   'Load: the smallest increment only after 2 clean sessions in a row at the top of the rep range. One increment per session, never load and reps together. After any symptom, go back to the last clean load.',
   'No barbell squat or barbell RDL until the PhysioFlex review after phase 3.',
@@ -937,7 +937,6 @@ const UL3 = {
   lowerB: ul3Session('Lower B', 'Squat, Hinge & Legs', 'B', 2, 'lower', [
     GOBLET,
     RDL,
-    { id: 'u3-hipthrust', name: 'Machine Hip Thrust', sets: 3, reps: '10–12', probe: true, notes: 'Glutes without loading the spine. Upper back on the pad, chin tucked, ribs down; finish with the hips level with the knees and squeeze 1 s. If the low back works more than the glutes, lower the weight. Stop and log if anything pulls.' },
     { ...byId('B', 'legs', 'bl1'), sets: 2 },
     byId('B', 'legs', 'bl2'),
     byId('B', 'legs', 'bl5'),
@@ -973,7 +972,7 @@ const UL3 = {
 
 // ── Barbell Basics: learning the big lifts ───────────────────
 // Squat, bench, deadlift and overhead press, one per session and first while fresh, starting with the
-// empty bar. The lifts the library marks for a symptom check keep it here, with the new-lift note.
+// empty bar. The lifts the library marks as new lifts keep the new-lift note here.
 const BB_CONSTRAINTS = [
   'PhysioFlex has cleared all exercises, light weights to begin with (as you reported, 8 Nov 2026).',
   'Start every barbell lift with the empty bar (20 kg), or a lighter technique bar if the gym has one. The point is practice, not load.',
@@ -981,7 +980,7 @@ const BB_CONSTRAINTS = [
   'Add weight only after 2 sessions in a row where every rep looked the same and nothing pulled. Then the smallest step (2.5 kg on the bar), one lift at a time.',
   'Tempo: 2–3 s down, no bouncing. Film a set from the side every week or two and compare.',
   'Deadlifts start with the bar at normal height: on blocks, rack pins at mid-shin, or 5 kg bumper plates. An empty bar on the floor sits about 20 cm too low.',
-  'Squats, deadlifts and the standing press carry a symptom check. A lumbar pull or stretch, or anything sharp or radiating, ends the set. Log it and tell PhysioFlex before repeating the lift.',
+  'On squats, deadlifts and the standing press, a lumbar pull or stretch, or anything sharp or radiating, ends the set. Note it and tell PhysioFlex before repeating the lift.',
   'Left side governs on dumbbell and one-side work. Right matches, never exceeds.',
   'Once weight goes on: 2–3 reps in reserve. Never to failure.',
   'Each exercise\'s technique panel has cues, how to practise it, and variations. Swap shows the variations too.',
@@ -1167,8 +1166,6 @@ const MAX_DURATION = 4 * 60 * 60;
 // Reps in reserve is stored as the index here, so 5 means "5 or more"
 const RIR_LABELS = ['0', '1', '2', '3', '4', '5+'];
 const SIDES = ['Both', 'L', 'R'];
-const PROBE_STATUSES = ['no symptoms', 'symptoms', 'not done'];
-const PROBE_SIDES = ['L', 'R', 'Both', 'Centre'];
 
 // ── Helpers ──────────────────────────────────────────────────
 const $ = s => document.querySelector(s);
@@ -1328,35 +1325,19 @@ function loadChanged(ex, si) {
   return false;
 }
 
-// A probe that was attempted has to be reported on. One that was never touched is saved as not done.
-// Probes and new (gated) lifts both carry a symptom report
-function needsReport(ex) { return !!(ex.probe || ex.gated); }
-
-// A new lift's clean report also says whether tempo and the left side held.
-function probeUnreported(ex) {
-  if (!needsReport(ex)) return false;
-  const r = ex.probeResult;
-  if (!r) return ex.sets.some(s => s.completed);
-  if (ex.gated && r.status === 'no symptoms' && !r.control) return true;
-  return r.status === 'symptoms' && (!r.side || !String(r.location || '').trim() || r.sensation == null);
-}
-
-function probeRecord(ex) {
-  const r = ex.probeResult;
-  if (!r) return { status: 'not done' };
-  if (r.status !== 'symptoms') return { status: r.status, ...(ex.gated && r.control && { control: r.control }) };
-  return { status: r.status, side: r.side, location: r.location.trim(), sensation: r.sensation };
-}
+// Probes and new (gated) lifts are being tested on their own
+function isTestLift(ex) { return !!(ex.probe || ex.gated); }
 
 // ── Re-entry gates (PPL v2) ──────────────────────────────────
 const GATE_STREAK = 4;
 const GATE_MIN_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Every planned set done, no symptoms, tempo and left side in control
+// Every planned set done. Workouts from when the app had a symptom check also need that check
+// to have been clean: no symptoms, tempo and left side in control.
 function cleanLift(ex) {
   const r = ex.probeResult;
-  return !!r && r.status === 'no symptoms' && r.control === 'yes' &&
+  return !hasSymptoms(ex) && !(r && r.control === 'no') &&
     ex.sets.length > 0 && ex.sets.every(s => s.completed);
 }
 
@@ -1703,40 +1684,6 @@ function chipHTML(label, on, call) {
   return `<button class="chip ${on ? 'on' : ''}" onclick="${call}">${label}</button>`;
 }
 
-function probeReportHTML(ex, ei) {
-  const r = ex.probeResult || {};
-  return `
-    <div class="probe-report">
-      <div class="extra-label">${ex.gated ? 'Symptom check' : 'Probe result'}</div>
-      <div class="chip-group">
-        ${PROBE_STATUSES.map(s => chipHTML(s[0].toUpperCase() + s.slice(1), r.status === s, `setProbe(${ei},'${s}')`)).join('')}
-      </div>
-      ${ex.gated && r.status === 'no symptoms' ? `
-        <div class="chip-group">
-          <span class="extra-label">Tempo held, left side in control</span>
-          ${chipHTML('Yes', r.control === 'yes', `updateProbe(${ei},'control','yes')`)}
-          ${chipHTML('No', r.control === 'no', `updateProbe(${ei},'control','no')`)}
-        </div>
-      ` : ''}
-      ${r.status === 'symptoms' ? `
-        <div class="chip-group">
-          <span class="extra-label">Side</span>
-          ${PROBE_SIDES.map(s => chipHTML(s, r.side === s, `updateProbe(${ei},'side','${s}')`)).join('')}
-        </div>
-        <input class="input" type="text" placeholder="Where? e.g. lower back" aria-label="Location"
-          value="${esc(r.location || '')}" oninput="updateProbe(${ei},'location',this.value)">
-        <label class="chip-group">
-          <span class="extra-label">Sensation 0–10</span>
-          <select onchange="updateProbe(${ei},'sensation',this.value)">
-            <option value="">–</option>
-            ${Array.from({ length: 11 }, (_, n) => `<option ${r.sensation === n ? 'selected' : ''}>${n}</option>`).join('')}
-          </select>
-        </label>
-      ` : ''}
-    </div>
-  `;
-}
-
 // The cues, and for the big lifts how to practise them and the variations. Shared by the workout
 // card and Settings → Program, so it can be read before getting to the gym.
 function guideSummary(name) {
@@ -1805,7 +1752,7 @@ function exerciseCardHTML(ex, ei, open) {
   const last = getLastSets(ex.name);
   const noteOpen = ex.noteOpen || ex.userNote;
   return `
-    <div class="exercise-header ${needsReport(ex) ? 'probe-header' : ''}" onclick="toggleExercise(${ei})">
+    <div class="exercise-header ${isTestLift(ex) ? 'probe-header' : ''}" onclick="toggleExercise(${ei})">
       <div class="ex-check ${allDone ? 'done' : ''}"></div>
       <span class="ex-name">${esc(ex.name)}${ex.probe ? ' <span class="probe-badge">PROBE</span>' : ''}${ex.gated ? ' <span class="probe-badge">NEW LIFT</span>' : ''}${supersetPartner(ex) ? ' <span class="pair-mark">⇄</span>' : ''}</span>
       <span class="ex-meta">${ex.targetSets}×${esc(ex.targetReps)}<br><span class="ex-rest">rest ${formatDuration(restFor(ex))}</span></span>
@@ -1855,7 +1802,6 @@ function exerciseCardHTML(ex, ei, open) {
       </div>
       ${noteOpen ? `<textarea class="session-notes-textarea exercise-note" placeholder="Note for this exercise" aria-label="Exercise note"
         oninput="updateExerciseNote(${ei},this.value)">${esc(ex.userNote || '')}</textarea>` : ''}
-      ${needsReport(ex) ? probeReportHTML(ex, ei) : ''}
     </div>
   `;
 }
@@ -1991,22 +1937,6 @@ function updateExerciseNote(ei, value) {
   saveSession();
 }
 
-function setProbe(ei, status) {
-  if (!activeSession) return;
-  const ex = activeSession.exercises[ei];
-  ex.probeResult = ex.probeResult && ex.probeResult.status === status ? null : { ...ex.probeResult, status };
-  saveSession();
-  refreshExercise(ei);
-}
-
-function updateProbe(ei, field, value) {
-  if (!activeSession) return;
-  const r = activeSession.exercises[ei].probeResult;
-  r[field] = field === 'sensation' ? (value === '' ? null : Number(value)) : value;
-  saveSession();
-  if (field === 'side' || field === 'control') refreshExercise(ei);
-}
-
 function toggleSet(ei, si) {
   if (!activeSession) return;
   const ex = activeSession.exercises[ei];
@@ -2098,7 +2028,7 @@ function openSwap(ei) {
   const ex = adding ? null : activeSession.exercises[ei];
   const original = ex && (ex.swappedFrom || ex.name);
   // A new lift has no like-for-like stand-in, but its variations are still offered: each one is its
-  // own lift in the library, with its own symptom check where it needs one
+  // own lift in the library, a new lift or probe where the library says so
   const stand = adding ? [] : SUBSTITUTES[original] || [];
   const variations = adding ? [] : ((LEARN[original] || {}).variations || []).map(v => ({ name: v.name, notes: v.why }));
   const options = [...stand, ...variations.filter(v => !stand.some(o => o.name === v.name))].filter(o => o.name !== ex.name);
@@ -2106,7 +2036,7 @@ function openSwap(ei) {
 
   $('#swap-title').textContent = adding ? 'Add exercise' : `Swap ${ex.name}`;
   $('#swap-note').textContent = adding ? 'Added to today only, unless you tick the box below.'
-    : needsReport(ex) ? `No stand-in suggested: this lift is being tested on its own. If the equipment is taken, Remove it for today, or type another.${variations.length ? ' The options below are variations: each is logged as its own lift.' : ''}`
+    : isTestLift(ex) ? `No stand-in suggested: this lift is being tested on its own. If the equipment is taken, Remove it for today, or type another.${variations.length ? ' The options below are variations: each is logged as its own lift.' : ''}`
     : 'Today only. Sets and reps carry over.';
   const partner = ex && supersetPartner(ex);
   if (partner) $('#swap-note').textContent += ` Whatever you pick stays in the superset with ${partner.name}.`;
@@ -2164,7 +2094,7 @@ function applySwap() {
     id: 'live_' + Date.now(),
     name,
     notes: cueFor(name, activeSession.program) || known.notes || '',
-    // A new lift or probe added on the spot still needs its symptom check
+    // A new lift or probe added on the spot is still marked as one
     probe: flags.probe,
     gated: flags.gated,
     bodyweight,
@@ -2209,24 +2139,16 @@ function applySwap() {
   if (!adding) $(`#ex-body-${swapIndex}`).classList.add('open');
 }
 
-function showReport(ei) {
-  const ex = activeSession.exercises[ei];
-  alert(`Record the ${ex.gated ? 'symptom check' : 'probe result'} for ${ex.name} first.`);
-  $(`#ex-body-${ei}`).classList.add('open');
-  $(`#ex-card-${ei} .probe-report`).scrollIntoView({ block: 'center' });
-}
-
+// Only workouts from when the app had a symptom check can have one
 function hasSymptoms(ex) {
   return !!ex.probeResult && ex.probeResult.status === 'symptoms';
 }
 
-// Before a swap or removal. A probe or new lift that was attempted, or has symptoms logged, must be
-// reported first and is then kept aside so the report still reaches history and the gate.
-// Returns 'kept' or 'dropped', or false if the swap or removal should not go ahead.
+// Before a swap or removal. A probe or new lift that was attempted is kept aside, so its sets still
+// reach history and the gate. Returns 'kept' or 'dropped', or false if it should not go ahead.
 function releaseExercise(ex, verb) {
   const done = ex.sets.some(s => s.completed);
-  const keep = needsReport(ex) && (done || hasSymptoms(ex));
-  if (keep && probeUnreported(ex)) { showReport(activeSession.exercises.indexOf(ex)); return false; }
+  const keep = isTestLift(ex) && done;
   const what = keep ? ' What you logged for it is still saved.' : done ? ' The sets you ticked will not be saved.' : '';
   if (!confirm(`${verb} ${ex.name} for today?${what}`)) return false;
   if (!keep) return 'dropped';
@@ -2253,11 +2175,7 @@ function finishWorkout() {
   const completedSets = all.reduce((sum, e) => sum + e.sets.filter(s => s.completed).length, 0);
   const totalSets = all.reduce((sum, e) => sum + e.sets.length, 0);
 
-  const unreported = activeSession.exercises.findIndex(probeUnreported);
-  if (unreported >= 0) { showReport(unreported); return; }
-
-  // A workout stopped by symptoms before any set was ticked is still kept, for the report
-  if (completedSets === 0 && !all.some(hasSymptoms)) {
+  if (completedSets === 0) {
     if (!confirm('You haven\'t logged any sets. Discard this workout?')) return;
     cancelWorkout();
     return;
@@ -2301,8 +2219,7 @@ function finishWorkout() {
         ...(e.unilateral && { side: s.side || 'Both' }),
         ...(loadChanged(e, i) && { loadChanged: true })
       } : i < e.targetSets ? { weight: 0, reps: 0, completed: false } : null).filter(Boolean),
-      ...(e.userNote && e.userNote.trim() && { userNote: e.userNote.trim() }),
-      ...(needsReport(e) && { probeResult: probeRecord(e) })
+      ...(e.userNote && e.userNote.trim() && { userNote: e.userNote.trim() })
     }))
   };
 
@@ -2408,7 +2325,6 @@ function showHistoryDetail(index, editing = false) {
             <input class="edit-done" type="checkbox" aria-label="Completed" ${s.completed ? 'checked' : ''}>
           </div>
         `).join('')}
-        ${e.probeResult ? reportEditHTML(e, ei) : ''}
       </div>
     `).join('')}
     <textarea id="edit-notes" class="session-notes-textarea" placeholder="Session notes">${esc(h.notes || '')}</textarea>
@@ -2435,53 +2351,9 @@ function showHistoryDetail(index, editing = false) {
   $('#modal-detail').classList.remove('hidden');
 }
 
-function optionsHTML(values, current, blank) {
-  return (blank ? '<option value="">–</option>' : '') +
-    values.map(v => `<option value="${esc(v)}" ${String(current) === String(v) ? 'selected' : ''}>${esc(v)}</option>`).join('');
-}
-
-// The symptom check decides whether a session counts toward a gate, so it can be corrected here too.
-// Side, location and sensation only apply when the status is symptoms.
-function reportEditHTML(e, ei) {
-  const r = e.probeResult;
-  return `
-    <div class="probe-report report-edit" data-ei="${ei}">
-      <label class="chip-group"><span class="extra-label">${e.gated ? 'Symptom check' : 'Probe result'}</span>
-        <select class="edit-status">${optionsHTML(PROBE_STATUSES, r.status)}</select></label>
-      ${e.gated ? `<label class="chip-group"><span class="extra-label">Tempo and left side in control</span>
-        <select class="edit-control">${optionsHTML(['yes', 'no'], r.control, true)}</select></label>` : ''}
-      <label class="chip-group"><span class="extra-label">If symptoms: side</span>
-        <select class="edit-side">${optionsHTML(PROBE_SIDES, r.side, true)}</select></label>
-      <input class="input edit-location" type="text" placeholder="Where? e.g. lower back" aria-label="Location" value="${esc(r.location || '')}">
-      <label class="chip-group"><span class="extra-label">Sensation 0–10</span>
-        <select class="edit-sensation">${optionsHTML(Array.from({ length: 11 }, (_, n) => n), r.sensation ?? '', true)}</select></label>
-    </div>
-  `;
-}
-
-function readReportEdit(box, e) {
-  const status = box.querySelector('.edit-status').value;
-  if (status === 'symptoms') {
-    const side = box.querySelector('.edit-side').value;
-    const location = box.querySelector('.edit-location').value.trim();
-    const sensation = box.querySelector('.edit-sensation').value;
-    if (!side || !location || sensation === '') return null;
-    return { status, side, location, sensation: Number(sensation) };
-  }
-  const control = e.gated && status === 'no symptoms' && box.querySelector('.edit-control').value;
-  return { status, ...(control && { control }) };
-}
-
 function saveHistoryEdit() {
   const h = history[detailIndex];
   if (!h) return;
-  const reports = [...$$('#detail-content .report-edit')].map(box => {
-    const e = h.exercises[box.dataset.ei];
-    return { e, result: readReportEdit(box, e) };
-  });
-  const missing = reports.find(x => !x.result);
-  if (missing) { alert(`Add the side, location and sensation for ${missing.e.name}, or change its status.`); return; }
-  reports.forEach(({ e, result }) => { e.probeResult = result; });
   $$('#detail-content .set-row').forEach(row => {
     const set = h.exercises[row.dataset.ei].sets[row.dataset.si];
     const [weight, reps] = row.querySelectorAll('.set-input');
@@ -2505,8 +2377,8 @@ function deleteHistoryEntry() {
 }
 
 // ── Physio report ────────────────────────────────────────────
-// One summary for an appointment: where the re-entry stands, every symptom logged, each new lift and
-// probe session with its loads and check, and session notes. Shown on screen, shared as text.
+// One summary for an appointment: where the re-entry stands, any symptoms logged before the check was
+// removed, each new lift and probe session with its loads, and session notes. Shown on screen, shared as text.
 const REPORT_PERIODS = [
   { id: '14', label: 'Last 2 weeks', days: 14 },
   { id: '28', label: 'Last 4 weeks', days: 28 },
@@ -2547,14 +2419,13 @@ function setsText(sets) {
   return main + rir + (missed ? ` · ${missed} set${missed === 1 ? '' : 's'} not done` : '');
 }
 
+// Symptoms and the tempo/left-side answer come only from workouts logged while the app had a symptom check
 function checkText(e) {
-  const r = e.probeResult;
-  if (!r) return 'no check recorded';
+  const r = e.probeResult || {};
   if (r.status === 'symptoms') return `SYMPTOMS — ${r.side || '?'}, ${r.location || '?'}, ${r.sensation ?? '?'}/10`;
   if (r.status === 'not done') return 'not done';
-  if (!e.gated) return 'no symptoms';
-  if (cleanLift(e)) return 'clean';
-  return r.control === 'no' ? 'no symptoms, but tempo or left side NOT in control' : 'no symptoms, not all sets done';
+  if (r.control === 'no') return 'tempo or left side NOT in control';
+  return cleanLift(e) ? 'clean' : 'not all sets done';
 }
 
 function buildReport(periodId) {
@@ -2562,7 +2433,7 @@ function buildReport(periodId) {
   const recs = history
     .filter(h => new Date(h.date).getTime() >= start)
     .sort((a, b) => new Date(a.date) - new Date(b.date));
-  // The re-entry lifts first, then any other lift that needs a symptom check (barbell work), then probes
+  // The re-entry lifts first, then the other new lifts (barbell work), then probes
   const flagged = flag => Object.keys(LIBRARY).filter(n => LIBRARY[n][flag] && !REENTRY_GATES.includes(n));
   const tracked = [...REENTRY_GATES, ...flagged('report'), ...flagged('probe')];
   const lifts = new Map(tracked.map(n => [n, []]));
@@ -2721,7 +2592,7 @@ function renderProgram() {
   $('#program-list').innerHTML = PROGRAMS[programId].sessions[$('#sel-program').value].exercises.map(base => {
     const ex = withOverride(programId, base);
     const days = ex.days ? ` on ${ex.days.map(d => DAY_LABELS[d]).join(', ')}` : '';
-    // Phases only mean something in a re-entry program; elsewhere gated just means a symptom check
+    // Phases only mean something in a re-entry program; elsewhere gated just means a new lift
     const phased = isReentry(programId);
     const when = phased && ex.gated ? ` • from phase ${ex.gated}${days}` : phased && ex.until ? ` • until phase ${ex.until}${days}` : '';
     const pair = ex.pair ? ` • ⇄ ${esc(ex.pair)}` : '';
