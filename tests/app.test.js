@@ -86,6 +86,24 @@ test('gates: old and new workouts count together in one streak', () => {
   assert.equal(a.app.currentPhase(), 2);
 });
 
+test('gates: a new lift with no set done breaks the streak but is not a technique session', () => {
+  const a = appWithHistory([goblet(12, 'none'), goblet(9, 'none'), goblet(6, 'none'), goblet(3, 'none', { done: 0 })]);
+  const st = a.app.gateStatus('Goblet Squat');
+  assert.equal(st.streak, 0);
+  assert.equal(st.sessions, 3);
+  assert.match(a.app.gateNoteHTML({ name: 'Goblet Squat' }), /No sets done last time/);
+  const after = appWithHistory([goblet(12, 'none'), goblet(9, 'none'), goblet(6, 'none', { done: 0 }), goblet(3, 'none')]);
+  assert.equal(after.app.gateStatus('Goblet Squat').streak, 1);
+});
+
+test('gates: an old record saved as not done still does not count', () => {
+  const old = lift('Goblet Squat', 'none', { done: 0 });
+  old.probeResult = { status: 'not done' };
+  const a = appWithHistory([goblet(9, 'none'), workout(3, [old])]);
+  assert.equal(a.app.gateStatus('Goblet Squat').sessions, 1);
+  assert.equal(a.app.gateStatus('Goblet Squat').streak, 1);
+});
+
 test('gates: an unfinished session is not clean, with or without a check', () => {
   assert.equal(appWithHistory([goblet(5, 'none', { done: 2 })]).app.gateStatus('Goblet Squat').streak, 0);
 
@@ -192,6 +210,19 @@ test('Upper/Lower v3: Lower B has no hip thrust or pull-through and ends with a 
   }
 });
 
+test('Upper/Lower v2: Lower B has no hip thrust, and its rules no longer name one', () => {
+  const a = loadApp();
+  assert.ok(!names(a, 'ul-v2', 'lowerB', 3, 1).includes('Machine Hip Thrust'));
+  const rules = a.get('PROGRAMS')['ul-v2'].constraints;
+  assert.ok(!rules.some(c => /hip thrust/i.test(c)));
+  assert.ok(rules.some(c => c.startsWith('Cable pull-through is a re-entry probe')));
+  assert.ok(a.get('PROGRAMS')['ppl-v1'].constraints.some(c => /machine hip thrust/.test(c)), 'v1 keeps its rule');
+});
+
+test('Upper/Lower v3: Lower B is not titled as a hinge day', () => {
+  assert.doesNotMatch(loadApp().get('PROGRAMS')['ul-v3'].sessions.lowerB.subtitle, /Hinge/);
+});
+
 test('re-entry programs do not call the Arnold press the only cleared overhead lift', () => {
   const a = loadApp();
   for (const [program, key, day] of [['ppl-v2', 'A-push', 0], ['ul-v3', 'upperA', 1], ['ul-v3', 'upperB', 3]]) {
@@ -265,6 +296,38 @@ test('remove: a new lift with a ticked set is kept for history, without asking f
   const saved = plain(a.get('history'))[0].exercises.find(e => e.name === 'Goblet Squat');
   assert.equal(saved.removed, true);
   assert.equal(saved.sets.filter(s => s.completed).length, 1);
+});
+
+test('finishing: a new lift left untouched is saved as not done and ends its streak', () => {
+  const a = appWithHistory([goblet(9, 'none'), goblet(6, 'none')]);
+  const s = startLegs(a);
+  s.exercises.forEach((ex, ei) => { if (ei > 0) ex.sets.forEach((_, si) => tick(a, ei, si)); });
+  a.app.finishWorkout();
+  const saved = plain(a.get('history')).at(-1).exercises.find(e => e.name === 'Goblet Squat');
+  assert.equal(saved.sets.filter(x => x.completed).length, 0);
+  assert.equal(a.app.gateStatus('Goblet Squat').streak, 0);
+});
+
+test('remove: a new lift with no set done is kept as not done, and says so', () => {
+  const a = loadApp();
+  startLegs(a);
+  tick(a, 1, 0);
+  a.app.removeExercise(0);
+  assert.ok(a.dialogs.some(d => d.includes('saved as not done')));
+  a.app.finishWorkout();
+  const rec = plain(a.get('history'))[0];
+  const saved = rec.exercises.find(e => e.name === 'Goblet Squat');
+  assert.equal(saved.removed, true);
+  assert.ok(!(rec.skipped || []).includes('Goblet Squat'));
+});
+
+test('finishing: a symptom result entered before the update is kept', () => {
+  const a = loadApp();
+  const s = startLegs(a);
+  s.exercises[0].probeResult = { status: 'symptoms', side: 'Centre', location: 'low back', sensation: 4 };
+  a.app.finishWorkout();
+  const saved = plain(a.get('history'))[0].exercises[0];
+  assert.equal(saved.probeResult.status, 'symptoms', 'kept, even with no set ticked');
 });
 
 test('remove: a plain exercise is dropped and listed as removed', () => {
@@ -454,15 +517,33 @@ test('report: old symptoms, every new lift and probes in the period, nothing old
   assert.equal(r.symptoms.length, 1);
   assert.deepEqual(r.lifts.map(l => l.name), ['Goblet Squat', 'Barbell Back Squat', 'Cable Pull-Through']);
   const text = a.app.reportText(a.app.buildReport('28'));
-  assert.match(text, /SYMPTOMS \(1\)/);
+  assert.match(text, /SYMPTOMS LOGGED BY THE OLD CHECK \(1\)/);
   assert.match(text, /Pulled on set 1/);
 });
 
-test('report: a lift logged without a check reads as clean or not all sets done', () => {
+test('report: a lift logged without a check reads as all sets done or not, never clean', () => {
   const { app } = loadApp();
-  assert.equal(app.checkText(lift('Goblet Squat', 'none')), 'clean');
+  assert.equal(app.checkText(lift('Goblet Squat', 'none')), 'all sets done');
+  assert.equal(app.checkText(lift('Goblet Squat', 'clean')), 'clean');
   assert.equal(app.checkText(lift('Goblet Squat', 'none', { done: 2 })), 'not all sets done');
   assert.equal(app.checkText(lift('Goblet Squat', 'no-control')), 'tempo or left side NOT in control');
+});
+
+test('report: with no old symptoms, no "none logged" claim; every exercise note and stopped lift is listed', () => {
+  const legPress = { id: 'y', name: 'Leg Press', targetReps: '10', sets: [{ weight: 50, reps: 10, completed: true }], userNote: 'Low back tight on set 2' };
+  const a = appWithHistory([
+    workout(5, [lift('Goblet Squat', 'none'), legPress]),
+    workout(2, [lift('Goblet Squat', 'none', { done: 0 })]),
+  ]);
+  const r = a.app.buildReport('28');
+  const text = a.app.reportText(r);
+  const html = a.app.reportHTML(r);
+  for (const out of [text, html]) {
+    assert.doesNotMatch(out, /None logged|SYMPTOMS|Symptoms logged/);
+    assert.match(out, /no longer records symptoms/);
+    assert.match(out, /Leg Press: Low back tight on set 2/);
+  }
+  assert.deepEqual(plain(r.lifts[0].rows.map(x => x.check)), ['all sets done', 'not all sets done']);
 });
 
 test('report: sets read as load × reps with RIR, and unfinished sets are counted', () => {

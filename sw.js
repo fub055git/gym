@@ -1,6 +1,6 @@
-// Bump this whenever app.js and index.html change together: a new name makes the install below
-// fetch every file as one set, so a new app.js never runs against an old cached index.html.
-const CACHE_NAME = 'spine-safe-v18';
+// Bump this whenever app.js changes together with index.html or style.css: a new name makes the install
+// below fetch every file as one set, so a new app.js never runs against an old cached page or stylesheet.
+const CACHE_NAME = 'spine-safe-v19';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.json'];
 
 self.addEventListener('install', e => {

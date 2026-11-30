@@ -804,7 +804,7 @@ const V2_CONSTRAINTS = [
   'Left side governs on unilateral and dumbbell work. Right matches, never exceeds.',
   'Tempo: 2–3 s down, controlled up. No bouncing out of the bottom.',
   'One new lift at a time. The next unlocks after 4 clean sessions in a row (every planned set done), and not before 2 weeks on the current one.',
-  'Stop and log: a lumbar pull or stretch, a sharp or radiating feeling, or the left blade losing position ends the set. Log it, report it to PhysioFlex, and don\'t repeat the lift until it has been reviewed.',
+  'Stop and note it: a lumbar pull or stretch, a sharp or radiating feeling, or the left blade losing position ends the set. Leave that set unticked, so the session doesn\'t count as clean. Write it in the exercise note, tell PhysioFlex, and don\'t repeat the lift until it has been reviewed.',
   'Load: the smallest increment only after 2 clean sessions in a row at the top of the rep range. One increment per session, never load and reps together. After any symptom, go back to the last clean load.',
   'No barbell squat or barbell RDL until the PhysioFlex review after phase 3.',
   CONSTRAINTS[7], // the machine chest press baseline still applies
@@ -825,7 +825,7 @@ const PPL_V2 = {
       GOBLET,
       byId('A', 'legs', 'al1'),
       byId('A', 'legs', 'al2'),
-      { id: 'p2-pullthrough', name: 'Cable Pull-Through', sets: 2, reps: '12–15', probe: true, until: 2, notes: 'Hinge slot until the dumbbell RDL unlocks. Hips back to the wall behind you, spine straight, squeeze the glutes to stand. Stop and log if anything pulls.' },
+      { id: 'p2-pullthrough', name: 'Cable Pull-Through', sets: 2, reps: '12–15', probe: true, until: 2, notes: 'Hinge slot until the dumbbell RDL unlocks. Hips back to the wall behind you, spine straight, squeeze the glutes to stand. If anything pulls, stop and write it in the exercise note.' },
       RDL,
       byId('A', 'legs', 'al5'),
       byId('A', 'legs', 'al6'),
@@ -839,7 +839,7 @@ const PPL_V2 = {
       byId('B', 'legs', 'bl1'),
       byId('B', 'legs', 'bl2'),
       RDL,
-      { id: 'p2-hipthrust', name: 'Machine Hip Thrust', sets: 2, reps: '12–15', probe: true, notes: 'The hinge slot until the RDL unlocks, then an accessory after it. Controlled, full squeeze at the top, ribs down. Stop and log if anything pulls.' },
+      { id: 'p2-hipthrust', name: 'Machine Hip Thrust', sets: 2, reps: '12–15', probe: true, notes: 'The hinge slot until the RDL unlocks, then an accessory after it. Controlled, full squeeze at the top, ribs down. If anything pulls, stop and write it in the exercise note.' },
       byId('B', 'legs', 'bl5'),
       byId('B', 'legs', 'bl6'),
     ] },
@@ -934,7 +934,7 @@ const UL3 = {
     { id: 'u3-cablecurl', name: 'Cable Curl', sets: 2, reps: '10–12', pair: 'Face Pulls', notes: 'Same station as the face pulls: drop the pulley low, or use the other column. Staggered stance, glutes squeezed, ribs down, elbows pinned, so only the forearms move. The left arm sets the weight.' },
     FARMER_CARRY,
   ]),
-  lowerB: ul3Session('Lower B', 'Squat, Hinge & Legs', 'B', 2, 'lower', [
+  lowerB: ul3Session('Lower B', 'Squat, Hamstrings & Core', 'B', 2, 'lower', [
     GOBLET,
     RDL,
     { ...byId('B', 'legs', 'bl1'), sets: 2 },
@@ -1054,8 +1054,9 @@ const PROGRAMS = {
   },
   'ul-v2': {
     name: 'Upper/Lower v2 (4-day)',
-    // The chest press baseline is a v1 rule
-    constraints: CONSTRAINTS.slice(0, 7),
+    // The chest press baseline is a v1 rule, and this program has no hip thrust
+    constraints: CONSTRAINTS.slice(0, 7).map(c => c.startsWith('Cable pull-through and machine hip thrust')
+      ? 'Cable pull-through is a re-entry probe, not a progression. Light, controlled, stop and report if anything pulls.' : c),
     rotation: ['upperA', 'lowerA', 'upperB', 'lowerB'],
     sessions: {
       upperA: v2Session('Upper A', 'Chest, Shoulders, Back, Arms', 'A', 0, 'upper', [
@@ -1092,7 +1093,6 @@ const PROGRAMS = {
         v2Exercise('v2lb3', 'Leg Press', 2, '12–15'),
         v2Exercise('v2lb4', 'Leg Extension', 2, '12–15'),
         v2Exercise('v2lb5', 'Glute Bridge (bodyweight)', 2, '12–15', { bodyweight: true, notes: 'Feet flat, drive the hips up, squeeze at the top, controlled down. If the glutes aren\'t firing, the low back compensates.' }),
-        v2Exercise('v2lb6', 'Machine Hip Thrust', 2, '12–15', PROBE),
         v2Exercise('v2lb7', 'Seated Calf Raise', 3, '15'),
       ]),
     }
@@ -1308,7 +1308,7 @@ function suggestIncrease(name, gated) {
     const ex = history[i].exercises.find(e => e.name === name);
     if (ex) recent.push(ex);
   }
-  if (gated && (liftLog(name).length < 4 || !recent.every(cleanLift))) return false;
+  if (gated && (trainedSessions(name) < 4 || !recent.every(cleanLift))) return false;
   return recent.length === 2 && recent.every(ex => {
     const range = repRange(ex.targetReps);
     return !!range && ex.sets.length > 0 &&
@@ -1341,18 +1341,30 @@ function cleanLift(ex) {
     ex.sets.length > 0 && ex.sets.every(s => s.completed);
 }
 
-// The logged sessions of a lift, oldest first. One where no set was done is left out, unless
-// symptoms stopped it before the first set was ticked. Cached until history next changes.
+// A new lift in a saved workout with no set done: stopped before the first set, or left out.
+// Only workouts saved since the symptom check went can have one; before, it was saved as not done.
+function stoppedLift(ex) {
+  return !!ex.gated && !ex.probeResult && !ex.sets.some(s => s.completed);
+}
+
+// The logged sessions of a lift, oldest first. One where no set was done is left out, unless symptoms
+// (logged by the old check) or a stopped new lift ended it before the first set: those break a streak.
+// Cached until history next changes.
 let liftLogCache = { version: -1, logs: {} };
 function liftLog(name) {
   if (liftLogCache.version !== historyVersion) liftLogCache = { version: historyVersion, logs: {} };
   if (!liftLogCache.logs[name]) {
     liftLogCache.logs[name] = history
       .map(h => ({ date: new Date(h.date).getTime(), ex: h.exercises.find(e => e.name === name) }))
-      .filter(x => x.ex && (x.ex.sets.some(s => s.completed) || hasSymptoms(x.ex)))
+      .filter(x => x.ex && (x.ex.sets.some(s => s.completed) || hasSymptoms(x.ex) || stoppedLift(x.ex)))
       .sort((a, b) => a.date - b.date);
   }
   return liftLogCache.logs[name];
+}
+
+// Sessions where the lift was actually trained, for counting technique sessions
+function trainedSessions(name) {
+  return liftLog(name).filter(x => !stoppedLift(x.ex)).length;
 }
 
 // Passed once there was a time, at least GATE_MIN_DAYS after the lift's first session, when its last
@@ -1368,7 +1380,7 @@ function gateStatus(name) {
     const heldUntil = i + 1 < log.length ? log[i + 1].date : Date.now();
     if (streak >= GATE_STREAK && heldUntil >= earliest) passed = true;
   });
-  return { sessions: log.length, streak, passed, earliest, last: log[log.length - 1] };
+  return { sessions: trainedSessions(name), streak, passed, earliest, last: log[log.length - 1] };
 }
 
 // 1–3 is the phase being trained; 4 means all three lifts passed and the review is due
@@ -1390,10 +1402,12 @@ function gateNoteHTML(ex) {
   const rir = n <= 2
     ? `Session ${n} of this lift: 4–5 RIR, technique only.`
     : `Session ${n} of this lift: 2–3 RIR. Clean sessions in a row: ${st.streak}/${GATE_STREAK}.`;
-  const lastSymptoms = st.last && st.last.ex.probeResult && st.last.ex.probeResult.status === 'symptoms';
+  const lastSymptoms = st.last && hasSymptoms(st.last.ex);
+  const lastStopped = st.last && stoppedLift(st.last.ex);
   return `
     <div class="suggestion">${rir}</div>
     ${lastSymptoms ? `<div class="warning">Symptoms logged last time (${formatDate(st.last.date)}). The plan says don't repeat this lift until PhysioFlex has reviewed it.</div>` : ''}
+    ${lastStopped ? `<div class="warning">No sets done last time (${formatDate(st.last.date)}). If symptoms stopped it, the plan says don't repeat this lift until PhysioFlex has reviewed it.</div>` : ''}
   `;
 }
 
@@ -2144,12 +2158,14 @@ function hasSymptoms(ex) {
   return !!ex.probeResult && ex.probeResult.status === 'symptoms';
 }
 
-// Before a swap or removal. A probe or new lift that was attempted is kept aside, so its sets still
-// reach history and the gate. Returns 'kept' or 'dropped', or false if it should not go ahead.
+// Before a swap or removal. A probe that was attempted, and a new lift even with no set done, is kept
+// aside, so it still reaches history and the gate: a new lift stopped early breaks its run of clean
+// sessions. Returns 'kept' or 'dropped', or false if it should not go ahead.
 function releaseExercise(ex, verb) {
   const done = ex.sets.some(s => s.completed);
-  const keep = isTestLift(ex) && done;
-  const what = keep ? ' What you logged for it is still saved.' : done ? ' The sets you ticked will not be saved.' : '';
+  const keep = !!ex.gated || (isTestLift(ex) && done);
+  const what = keep && !done ? ' It is saved as not done, which ends its run of clean sessions.'
+    : keep ? ' What you logged for it is still saved.' : done ? ' The sets you ticked will not be saved.' : '';
   if (!confirm(`${verb} ${ex.name} for today?${what}`)) return false;
   if (!keep) return 'dropped';
   activeSession.retired = [...(activeSession.retired || []), { ...ex, retired: true }];
@@ -2175,7 +2191,8 @@ function finishWorkout() {
   const completedSets = all.reduce((sum, e) => sum + e.sets.filter(s => s.completed).length, 0);
   const totalSets = all.reduce((sum, e) => sum + e.sets.length, 0);
 
-  if (completedSets === 0) {
+  // A workout started before the check was removed may hold symptoms logged before any set was ticked
+  if (completedSets === 0 && !all.some(hasSymptoms)) {
     if (!confirm('You haven\'t logged any sets. Discard this workout?')) return;
     cancelWorkout();
     return;
@@ -2219,7 +2236,9 @@ function finishWorkout() {
         ...(e.unilateral && { side: s.side || 'Both' }),
         ...(loadChanged(e, i) && { loadChanged: true })
       } : i < e.targetSets ? { weight: 0, reps: 0, completed: false } : null).filter(Boolean),
-      ...(e.userNote && e.userNote.trim() && { userNote: e.userNote.trim() })
+      ...(e.userNote && e.userNote.trim() && { userNote: e.userNote.trim() }),
+      // Only a workout started before the symptom check was removed can hold a result
+      ...(e.probeResult && { probeResult: e.probeResult })
     }))
   };
 
@@ -2378,7 +2397,8 @@ function deleteHistoryEntry() {
 
 // ── Physio report ────────────────────────────────────────────
 // One summary for an appointment: where the re-entry stands, any symptoms logged before the check was
-// removed, each new lift and probe session with its loads, and session notes. Shown on screen, shared as text.
+// removed, each new lift and probe session with its loads, and every session and exercise note.
+// Shown on screen, shared as text.
 const REPORT_PERIODS = [
   { id: '14', label: 'Last 2 weeks', days: 14 },
   { id: '28', label: 'Last 4 weeks', days: 28 },
@@ -2425,8 +2445,11 @@ function checkText(e) {
   if (r.status === 'symptoms') return `SYMPTOMS — ${r.side || '?'}, ${r.location || '?'}, ${r.sensation ?? '?'}/10`;
   if (r.status === 'not done') return 'not done';
   if (r.control === 'no') return 'tempo or left side NOT in control';
-  return cleanLift(e) ? 'clean' : 'not all sets done';
+  if (!cleanLift(e)) return 'not all sets done';
+  return r.status === 'no symptoms' ? 'clean' : 'all sets done';
 }
+
+const NO_SYMPTOM_TRACKING = 'The app no longer records symptoms. Anything noticed is in the exercise and session notes.';
 
 function buildReport(periodId) {
   const start = reportStart(periodId);
@@ -2444,8 +2467,9 @@ function buildReport(periodId) {
     h.exercises.forEach(e => {
       const extra = [e.removed ? 'stopped partway' : '', e.userNote ? `note: ${e.userNote}` : ''].filter(Boolean);
       if (hasSymptoms(e)) symptoms.push({ date: h.date, name: e.name, check: checkText(e), sets: setsText(e.sets), extra });
-      const attempted = e.sets.some(s => s.completed) || (e.probeResult && e.probeResult.status !== 'not done');
+      const attempted = e.sets.some(s => s.completed) || stoppedLift(e) || (e.probeResult && e.probeResult.status !== 'not done');
       if (lifts.has(e.name) && attempted) lifts.get(e.name).push({ date: h.date, sets: setsText(e.sets), check: checkText(e), extra });
+      else if (e.userNote) notes.push({ date: h.date, text: `${e.name}: ${e.userNote}` });
     });
     if (h.notes && h.notes.trim()) notes.push({ date: h.date, text: h.notes.trim() });
   });
@@ -2475,14 +2499,14 @@ function reportText(r) {
     r.phase.notes.forEach(n => out.push(n));
     out.push('');
   }
-  out.push(`SYMPTOMS (${r.symptoms.length})`);
-  if (!r.symptoms.length) out.push('None logged in this period.');
+  if (r.symptoms.length) out.push(`SYMPTOMS LOGGED BY THE OLD CHECK (${r.symptoms.length})`);
   r.symptoms.forEach(s => {
     out.push(`• ${formatDate(s.date)} — ${s.name}: ${s.check}`);
     out.push(`  Sets: ${s.sets}`);
     s.extra.forEach(x => out.push(`  ${x}`));
   });
-  out.push('', 'NEW LIFTS AND PROBES');
+  if (r.symptoms.length) out.push('');
+  out.push(NO_SYMPTOM_TRACKING, '', 'NEW LIFTS AND PROBES');
   if (!r.lifts.length) out.push('None in this period.');
   r.lifts.forEach(l => {
     out.push(l.name);
@@ -2492,7 +2516,7 @@ function reportText(r) {
     });
   });
   if (r.notes.length) {
-    out.push('', 'SESSION NOTES');
+    out.push('', 'NOTES');
     r.notes.forEach(n => out.push(`• ${formatDate(n.date)} — ${n.text}`));
   }
   return out.join('\n');
@@ -2507,16 +2531,15 @@ function reportHTML(r) {
       <h4>${esc(r.phase.title)}${r.phase.forced ? ' (set by hand)' : ''}</h4>
       ${r.phase.lines.map(l => `<p><strong>${esc(r.phase.lift)}</strong>: ${esc(l)}</p>`).join('')}
       ${r.phase.notes.map(n => `<p>${esc(n)}</p>`).join('')}` : ''}
-    <h4>Symptoms (${r.symptoms.length})</h4>
-    ${r.symptoms.length ? `<ul>${r.symptoms.map(s =>
-      row(s.date, `${esc(s.name)}: <span class="report-flag">${esc(s.check)}</span>`, [`Sets: ${s.sets}`, ...s.extra])).join('')}</ul>`
-      : '<p>None logged in this period.</p>'}
+    ${r.symptoms.length ? `<h4>Symptoms logged by the old check (${r.symptoms.length})</h4><ul>${r.symptoms.map(s =>
+      row(s.date, `${esc(s.name)}: <span class="report-flag">${esc(s.check)}</span>`, [`Sets: ${s.sets}`, ...s.extra])).join('')}</ul>` : ''}
+    <p>${esc(NO_SYMPTOM_TRACKING)}</p>
     <h4>New lifts and probes</h4>
     ${r.lifts.length ? r.lifts.map(l => `
       <p class="report-lift">${esc(l.name)}</p>
       <ul>${l.rows.map(x => row(x.date, `${esc(x.sets)} — ${x.check.startsWith('SYMPTOMS') ? `<span class="report-flag">${esc(x.check)}</span>` : esc(x.check)}`, x.extra)).join('')}</ul>
     `).join('') : '<p>None in this period.</p>'}
-    ${r.notes.length ? `<h4>Session notes</h4><ul>${r.notes.map(n => row(n.date, esc(n.text), [])).join('')}</ul>` : ''}
+    ${r.notes.length ? `<h4>Notes</h4><ul>${r.notes.map(n => row(n.date, esc(n.text), [])).join('')}</ul>` : ''}
   `;
 }
 
