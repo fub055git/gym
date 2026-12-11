@@ -178,9 +178,9 @@ test('Upper/Lower v3: six-session rotation with Lower C and Upper C after Upper 
   const v3 = a.get('PROGRAMS')['ul-v3'];
   assert.deepEqual(plain(v3.rotation), ['lowerA', 'upperA', 'lowerB', 'upperB', 'lowerC', 'upperC']);
   assert.deepEqual(names(a, 'ul-v3', 'lowerC', 4, 1),
-    ['Goblet Squat', 'Barbell Deadlift', 'Single-Leg Leg Press', 'Calf Press on the Leg Press', 'Side Plank']);
+    ['Barbell Deadlift', 'Single-Leg Leg Press', 'Calf Press on the Leg Press', 'Side Plank']);
   assert.deepEqual(names(a, 'ul-v3', 'upperC', 5, 1),
-    ['Incline Dumbbell Press', 'Single-Arm Cable Pulldown (kneeling)', 'Seated Dumbbell Lateral Raise', 'Assisted Dip', 'Reverse Pec Deck', 'Seated Preacher Curl']);
+    ['Incline Dumbbell Press', 'Single-Arm Cable Pulldown (kneeling)', 'Seated Dumbbell Lateral Raise', 'Reverse Pec Deck', 'Seated Preacher Curl']);
   // The history after Upper B moves on to Lower C, and Upper C wraps back to Lower A
   a.set('programId', 'ul-v3');
   a.set('history', [{ program: 'ul-v3', session: 'upperB', exercises: [] }]);
@@ -208,6 +208,28 @@ test('Upper/Lower v3: Lower B has no hip thrust or pull-through and ends with a 
     assert.ok(!lowerB.includes('Machine Hip Thrust') && !lowerB.includes('Cable Pull-Through'), `phase ${phase}`);
     assert.equal(lowerB[lowerB.length - 1], 'Side Plank', `phase ${phase}: side plank last`);
   }
+});
+
+test('Upper/Lower v3: sessions fit 45 minutes: 9–14 sets, with full sets kept on the new lifts', () => {
+  const a = loadApp();
+  const sets = key => plain(a.app.getExercisesFor('ul-v3', key, 0, 3)).reduce((n, e) => n + e.sets, 0);
+  assert.deepEqual(plain(a.get('PROGRAMS')['ul-v3'].rotation).map(sets), [11, 14, 12, 14, 9, 11]);
+  for (const s of Object.values(a.get('PROGRAMS')['ul-v3'].sessions)) {
+    for (const e of s.exercises.filter(e => e.gated)) assert.equal(e.sets, 3, e.name);
+  }
+  assert.equal(plain(a.app.getExercisesFor('ppl-v1', 'A-legs', 2, 1)).find(e => e.name === 'Leg Press').sets, 3, 'other programs keep their sets');
+});
+
+test('Upper/Lower v3: no pushdowns, dips or other direct elbow work in any session or phase', () => {
+  const a = loadApp();
+  for (const key of a.get('PROGRAMS')['ul-v3'].rotation) {
+    for (const phase of [1, 2, 3, 4]) {
+      const bad = names(a, 'ul-v3', key, 0, phase).filter(n => /pushdown$|dip|tricep|close-grip/i.test(n));
+      assert.deepEqual(bad, [], `${key} phase ${phase}`);
+    }
+  }
+  assert.ok(names(a, 'ul-v3', 'upperB', 3, 3).includes('Cable Pushdown Hold'));
+  assert.ok(a.get('PROGRAMS')['ul-v3'].constraints.some(c => /Sore behind the elbows/.test(c)));
 });
 
 test('Upper/Lower v2: Lower B has no hip thrust, and its rules no longer name one', () => {
@@ -364,10 +386,21 @@ test('rest: compound 2:00, isolation 1:30, heavy barbell lifts longer', () => {
   assert.equal(app.defaultRest('Something typed in'), 90);
 });
 
+test('rest: Upper/Lower v3 is shorter, except on new lifts and heavy barbell lifts', () => {
+  const { app } = loadApp();
+  const rest = name => app.restFor({ id: 'x', name }, 'ul-v3');
+  assert.equal(rest('Leg Press'), 90);
+  assert.equal(rest('Seated Leg Curl'), 60);
+  assert.equal(rest('Cable Pushdown Hold'), 60);
+  for (const name of ['Goblet Squat', 'Dumbbell RDL', 'Seated Dumbbell Overhead Press']) assert.equal(rest(name), 120, name);
+  assert.equal(rest('Barbell Deadlift'), 180);
+  assert.equal(app.restFor({ id: 'x', name: 'Leg Press' }, 'ppl-v1'), 120, 'other programs unchanged');
+});
+
 test('supersets: a short switch to the partner, then the longer of the two rests', () => {
   const a = loadApp({ program: 'ul-v3' });
   a.set('pickedSession', 'upperA');
-  a.run(`overrides['ul-v3:apl3'] = { rest: 100 };`);
+  a.run(`overrides['ul-v3:apl3'] = { rest: 100, sets: 3 };`);
   a.app.startWorkout();
   const ex = a.get('activeSession').exercises;
   const fp = ex.findIndex(e => e.name === 'Face Pulls');
@@ -377,7 +410,7 @@ test('supersets: a short switch to the partner, then the longer of the two rests
   assert.match(a.get('activeSession').restLabel, /Cable Curl/);
   tick(a, curl, 0);
   assert.equal(a.app.restRemaining(), 100);
-  // Face pulls have a third set the curl doesn't, so that one gets the full rest straight away
+  // Here face pulls have a third set the curl doesn't, so that one gets the full rest straight away
   tick(a, fp, 1); tick(a, curl, 1); tick(a, fp, 2);
   assert.equal(a.app.restRemaining(), 100);
 });
@@ -435,6 +468,23 @@ test('supersets: a lift with no partner gains none when swapped', () => {
   assert.equal(a.get('activeSession').exercises[0].pair, undefined);
 });
 
+test('swap: the pushdown hold offers the pushdown, with the careful restart cue and not the old one', () => {
+  const a = loadApp({ program: 'ul-v3', phaseOverride: 3 });
+  a.set('pickedSession', 'upperB');
+  a.app.startWorkout();
+  const ei = a.get('activeSession').exercises.findIndex(e => e.name === 'Cable Pushdown Hold');
+  const real = a.app.document.querySelector;
+  const options = { dataset: {} };
+  a.app.document.querySelector = sel => (sel === '#swap-name' ? { value: 'Cable Tricep Pushdown' } : sel === '#swap-options' ? options : real(sel));
+  a.app.openSwap(ei);
+  a.app.applySwap();
+  a.app.document.querySelector = real;
+  const swapped = a.get('activeSession').exercises[ei];
+  assert.equal(swapped.name, 'Cable Tricep Pushdown');
+  assert.match(swapped.notes, /2 weeks with no elbow pain/);
+  assert.doesNotMatch(swapped.notes, /full extension/);
+});
+
 // ── Program edits ────────────────────────────────────────────
 test('edits: an edit in one program leaves the others alone', () => {
   const a = loadApp();
@@ -486,6 +536,14 @@ test('warm-up: phase 2 legs include the hip hinge drill, within 6 drills plus a 
     assert.ok(items.length <= 7);
     assert.equal(items.at(-1), 'Ramp-up set: Goblet Squat');
   }
+});
+
+test('warm-up: the short version keeps Cat-Cow, the first lift\'s drills, other new lifts\' first drill and the ramp-up', () => {
+  const a = loadApp();
+  const short = key => plain(a.app.buildWarmup(key.slice(0, 5), a.app.getExercisesFor('ul-v3', key, 0, 3), true)).map(i => i.name);
+  assert.deepEqual(short('lowerB'), ['Cat-Cow', 'Ankle Circles', 'Bodyweight Box Squat', 'Glute Bridge (bodyweight)', 'Hip Hinge Wall Tap', 'Ramp-up set: Goblet Squat']);
+  assert.deepEqual(short('lowerC'), ['Cat-Cow', 'Dowel Hip Hinge', 'Brace Breathing', 'Glute Bridge (bodyweight)', 'Ramp-up set: Barbell Deadlift']);
+  for (const key of a.get('PROGRAMS')['ul-v3'].rotation) assert.ok(short(key).length <= 6, key);
 });
 
 test('warm-up: the ramp-up set skips core and probe work', () => {

@@ -230,6 +230,10 @@ const LIBRARY = {
     'Elbow pinned to your side.',
     'Full extension, brief squeeze, slow return.',
     'Left arm sets the weight.'] },
+  'Cable Pushdown Hold': { area: 'Arms', reps: '30 s', cues: [
+    'Rope on a high pulley, elbows at your sides and bent to about 90°.',
+    'Press down just enough to hold the weight still. Nothing moves; keep breathing.',
+    'Log the seconds in the reps box. If it hurts, go lighter or skip it.'] },
   'Assisted Dip': { area: 'Arms', compound: true, reps: '8–10', cues: [
     'Kneel or stand on the assist pad, hands on the handles, arms straight, shoulders pulled down away from the ears.',
     'Lower with the elbows going back and the body slightly forward, until the upper arms are level with the floor. No deeper.',
@@ -642,13 +646,15 @@ const PREP = {
 };
 
 const MAX_DRILLS = 6;
+const firstDrill = e => (PREP[e.name] || []).slice(0, 1);
 // Core and prehab work that needs no ramp-up set of its own
 const NO_RAMP = ['Pallof Press', 'Face Pulls'];
 
 // Cat-Cow always and the knee-to-chest release on leg days. Then, while there is room: every drill
 // for a new lift, then each other lift's first drill, then the rest. Shown in the order the lifts come,
 // then a ramp-up set of the first loaded lift.
-function buildWarmup(type, exercises) {
+// The short version is Cat-Cow, the first lift's drills, one drill for any other new lift, and the ramp-up set.
+function buildWarmup(type, exercises, short = false) {
   const lower = type === 'legs' || type === 'lower';
   const names = new Set(exercises.map(e => e.name));
   const picked = new Map(); // drill -> { order, lifts }
@@ -663,10 +669,12 @@ function buildWarmup(type, exercises) {
     if (lift && !p.lifts.includes(lift)) p.lifts.push(lift);
   };
   add('Cat-Cow', -2);
-  if (lower) add('Supine Knee-to-Chest', -1);
-  const tiers = [
+  if (lower && !short) add('Supine Knee-to-Chest', -1);
+  const tiers = short ? [
+    exercises.map((e, i) => [e, i, i === 0 ? (PREP[e.name] || []) : e.gated ? firstDrill(e) : []]),
+  ] : [
     exercises.map((e, i) => [e, i, e.gated ? (PREP[e.name] || []) : []]),
-    exercises.map((e, i) => [e, i, (PREP[e.name] || []).slice(0, 1)]),
+    exercises.map((e, i) => [e, i, firstDrill(e)]),
     exercises.map((e, i) => [e, i, PREP[e.name] || []]),
   ];
   tiers.forEach(tier => tier.forEach(([e, i, drills]) => drills.forEach(d => add(d, i, e.name))));
@@ -894,8 +902,9 @@ const PROBE = { probe: true };
 const REENTRY_GATES = ['Goblet Squat', 'Dumbbell RDL', 'Seated Dumbbell Overhead Press'];
 
 // ── Upper/Lower v3: re-entry ─────────────────────────────────
-// The PPL v2 re-entry inside a six-session (A/B/C) upper/lower rotation: each muscle and the goblet squat twice a
-// week, about an hour a session. Built from the v1/v2 exercise objects, so ids (and program edits) carry over.
+// The PPL v2 re-entry inside a six-session (A/B/C) upper/lower rotation, built to fit in 45 minutes: 9–14 sets,
+// shorter rests (see rest in PROGRAMS), a short warm-up, and the stretches at home. Built from the v1/v2
+// exercise objects, so ids (and program edits) carry over.
 // pair — the other half of a superset: alternate sets, short switch rest between them
 const pairWith = (ex, partner, extra) => ({ ...ex, pair: partner, ...extra });
 const { days: _ohpDays, ...OHP_ANY_DAY } = OHP;
@@ -903,6 +912,8 @@ const { days: _ohpDays, ...OHP_ANY_DAY } = OHP;
 const UL3_CONSTRAINTS = [
   ...V2_CONSTRAINTS.map(c => c.startsWith('No barbell squat') ? `${c} The barbell deadlift is the exception: after PhysioFlex cleared all exercises at light weights (8 Nov 2026), it starts now on Lower C, empty bar from blocks, alongside the current phase's lift.` : c),
   'Supersets (⇄): alternate a set of each, with a short switch in between and the full rest after both. The main lifts are never supersetted.',
+  'Sore behind the elbows (from 12 Dec 2026): no pushdowns, dips, overhead triceps extensions, skull crushers or close-grip bench. On every press, stop just short of locking the elbows. An ache up to about 3/10 that is gone by the next morning is fine; if it is worse the next day, do less. After about 2 weeks with no pain, swap the pushdown hold back to pushdowns at 4–5 kg for 2 × 15. Dips come back last, with about 45 kg of help. Tell PhysioFlex, and get it checked soon if there is numbness, tingling, weakness or swelling, or it isn\'t easing after 2 weeks.',
+  '45 minutes: leave the stretches for home. After lower days: hip flexor stretch and figure-4, 45 s a side, then spinal twist, 30 s a side. After upper days: doorway pec stretch, 45 s a side, thread-the-needle, 5 a side, then child\'s pose, 1 min.',
 ];
 
 const cooldownNamed = names => names.map(n => [...COOLDOWN.push, ...COOLDOWN.pull].find(c => c.name === n));
@@ -919,52 +930,48 @@ const SIDE_PLANK = { id: 'u3-sideplank', name: 'Side Plank', sets: 2, reps: '20�
 const UL3 = {
   lowerA: ul3Session('Lower A', 'Squat, Legs & Core', 'A', 0, 'lower', [
     GOBLET,
-    byId('A', 'legs', 'al1'),
-    byId('A', 'legs', 'al2'),
-    byId('A', 'legs', 'al5'),
+    { ...byId('A', 'legs', 'al1'), sets: 2 },
+    { ...byId('A', 'legs', 'al2'), sets: 2 },
+    { ...byId('A', 'legs', 'al5'), sets: 2 },
     { ...byId('A', 'legs', 'al6'), sets: 2 },
   ]),
   upperA: ul3Session('Upper A', 'Chest, Back, Shoulders, Arms', 'A', 1, 'upper', [
     byId('A', 'push', 'ap1'),
     byId('A', 'pull', 'apl2'),
-    byId('A', 'pull', 'apl1'),
+    { ...byId('A', 'pull', 'apl1'), sets: 2 },
     { ...byId('A', 'push', 'ap2'), notes: ARNOLD_REENTRY_NOTE, sets: 2 },
-    pairWith(byId('A', 'pull', 'apl3'), 'Cable Curl'),
+    pairWith(byId('A', 'pull', 'apl3'), 'Cable Curl', { sets: 2 }),
     // A cable curl instead of the incline dumbbell curl, so the whole superset stays at one cable station
     { id: 'u3-cablecurl', name: 'Cable Curl', sets: 2, reps: '10–12', pair: 'Face Pulls', notes: 'Same station as the face pulls: drop the pulley low, or use the other column. Staggered stance, glutes squeezed, ribs down, elbows pinned, so only the forearms move. The left arm sets the weight.' },
-    FARMER_CARRY,
   ]),
   lowerB: ul3Session('Lower B', 'Squat, Hamstrings & Core', 'B', 2, 'lower', [
     GOBLET,
     RDL,
-    { ...byId('B', 'legs', 'bl1'), sets: 2 },
-    byId('B', 'legs', 'bl2'),
-    byId('B', 'legs', 'bl5'),
+    { ...byId('B', 'legs', 'bl2'), sets: 2 },
+    { ...byId('B', 'legs', 'bl5'), sets: 2 },
     SIDE_PLANK,
   ]),
   upperB: ul3Session('Upper B', 'Shoulders, Back, Chest, Arms', 'B', 3, 'upper', [
     // The new overhead lift goes first, while you're fresh
     { ...byId('B', 'push', 'bp2'), notes: ARNOLD_REENTRY_NOTE, until: 3 },
-    { ...OHP_ANY_DAY, notes: 'Upper B only; Upper A keeps the Arnold press. Back supported, ribs down, no arch off the pad. Start lighter than your Arnold press weight.' },
-    byId('B', 'pull', 'bpl1'),
-    byId('B', 'pull', 'bpl2'),
+    { ...OHP_ANY_DAY, notes: 'Upper B only; Upper A keeps the Arnold press. Back supported, ribs down, no arch off the pad. Stop just short of locking the elbows. Start lighter than your Arnold press weight.' },
+    { ...byId('B', 'pull', 'bpl1'), sets: 2 },
+    { ...byId('B', 'pull', 'bpl2'), sets: 2 },
     { ...byId('A', 'push', 'ap3'), sets: 2 },
-    { ...byId('A', 'push', 'ap4'), sets: 2 },
-    { ...byId('B', 'pull', 'bpl4'), sets: 2 },
+    // In place of the tricep pushdown while the elbows are sore. Swap offers the pushdown for when they settle.
+    { id: 'u3-pushdownhold', name: 'Cable Pushdown Hold', sets: 3, reps: '30 s', notes: 'In place of pushdowns while the elbows are sore. Rope, elbows bent to about 90°, hold still. Start at 4–5 kg and keep it there; go lighter if it hurts, and skip it if it still does. Log the seconds in the reps box.' },
     FARMER_CARRY,
   ]),
-  lowerC: ul3Session('Lower C', 'Squat, Deadlift & Single-Leg', 'C', 4, 'lower', [
-    GOBLET,
+  lowerC: ul3Session('Lower C', 'Deadlift & Single-Leg', 'C', 4, 'lower', [
     { id: 'u3-deadlift', name: 'Barbell Deadlift', sets: 3, reps: '5', gated: 1, notes: 'Empty bar (20 kg) on blocks, rack pins or 5 kg bumper plates so it starts at normal height. Every rep a single: set up, brace, pull, stand, lower, reset. Practice, not load: add weight only after 2 sessions where every rep looked the same and nothing pulled.' },
-    { id: 'u3-slpress', name: 'Single-Leg Leg Press', sets: 3, reps: '10–12', unilateral: true, notes: 'About 40% of your two-leg weight. Same back-flat depth rule. Left leg first; it sets the weight.' },
+    { id: 'u3-slpress', name: 'Single-Leg Leg Press', sets: 2, reps: '10–12', unilateral: true, notes: 'About 40% of your two-leg weight. Same back-flat depth rule. Left leg first; it sets the weight.' },
     { id: 'u3-calfpress', name: 'Calf Press on the Leg Press', sets: 2, reps: '15', notes: 'Same machine, straight after the single-leg press. Safety catches set, back flat to the pad, full stretch, no bounce.' },
     SIDE_PLANK,
   ]),
-  upperC: ul3Session('Upper C', 'Incline, Dips, Shoulders & Arms', 'C', 5, 'upper', [
-    { id: 'u3-incline', name: 'Incline Dumbbell Press', sets: 3, reps: '8–10', notes: 'Bench at about 30°. Blades set against the bench, the same left-blade rule as the chest press. Left side sets the weight.' },
-    { id: 'u3-slpulldown', name: 'Single-Arm Cable Pulldown (kneeling)', sets: 3, reps: '10–12', unilateral: true, notes: 'Half-kneeling, torso tall, elbow to the back pocket. Left arm first; it sets the weight.' },
-    { id: 'u3-dblateral', name: 'Seated Dumbbell Lateral Raise', sets: 3, reps: '12–15', notes: 'Seated, back upright, light. Lead with the elbows to just below shoulder height, 2–3 s down.' },
-    { id: 'u3-dip', name: 'Assisted Dip', sets: 3, reps: '8–10', notes: 'New lift: start with plenty of assistance; upper arms level with the floor at the bottom, no deeper. Log the assistance as the weight. Progress is less of it, so read an "increment" prompt as one step less help. If the left blade slides forward, the set ends.' },
+  upperC: ul3Session('Upper C', 'Incline, Back, Shoulders & Biceps', 'C', 5, 'upper', [
+    { id: 'u3-incline', name: 'Incline Dumbbell Press', sets: 3, reps: '8–10', notes: 'Bench at about 30°. Blades set against the bench, the same left-blade rule as the chest press. Stop just short of locking the elbows. Left side sets the weight.' },
+    { id: 'u3-slpulldown', name: 'Single-Arm Cable Pulldown (kneeling)', sets: 2, reps: '10–12', unilateral: true, notes: 'Half-kneeling, torso tall, elbow to the back pocket. Left arm first; it sets the weight.' },
+    { id: 'u3-dblateral', name: 'Seated Dumbbell Lateral Raise', sets: 2, reps: '12–15', notes: 'Seated, back upright, light. Lead with the elbows to just below shoulder height, 2–3 s down.' },
     { id: 'u3-revpec', name: 'Reverse Pec Deck', sets: 2, reps: '15', notes: 'Chest on the pad, arms long, squeeze the shoulder blades, no shrug.' },
     { id: 'u3-preacher', name: 'Seated Preacher Curl', sets: 2, reps: '10–12', notes: 'Upper arms flat on the pad, elbows stay down, slow to almost straight. Left arm sets the weight.' },
   ]),
@@ -1049,6 +1056,9 @@ const PROGRAMS = {
     constraints: UL3_CONSTRAINTS,
     gates: REENTRY_GATES,
     allow: ['Barbell Deadlift'],
+    // Seconds. New lifts, probes and lifts with their own rest in the library keep the full rest
+    rest: { compound: 90, other: 60 },
+    shortWarmup: true,
     rotation: ['lowerA', 'upperA', 'lowerB', 'upperB', 'lowerC', 'upperC'],
     sessions: UL3
   },
@@ -1148,17 +1158,21 @@ const REST_SECONDS = 90;
 // Multi-joint lifts rest longer by default. Isolation, core and the probes keep 90 s.
 // Any exercise's rest can be changed in Settings → Program.
 const COMPOUND_REST = 120;
-// The library's default for an exercise: its own rest (heavy barbell lifts), else compound or not
-function defaultRest(name) {
+// An exercise's rest before any edit: its own (heavy barbell lifts), then the program's shorter rests
+// for anything that isn't a new lift or probe, else compound or not
+function defaultRest(name, program) {
   const lib = LIBRARY[name] || {};
-  return lib.rest || (lib.compound ? COMPOUND_REST : REST_SECONDS);
+  const short = (PROGRAMS[program] || {}).rest;
+  if (lib.rest) return lib.rest;
+  if (short && !isTestLift(libraryFlags(name))) return lib.compound ? short.compound : short.other;
+  return lib.compound ? COMPOUND_REST : REST_SECONDS;
 }
 
-// An edited rest in that program wins, then the library default. Looked up by name and id when the
+// An edited rest in that program wins, then the default. Looked up by name and id when the
 // set is ticked, so it also covers swapped-in exercises and workouts started before this was added.
 function restFor(ex, program = activeSession ? activeSession.program : programId) {
   const edit = overrideFor(program, ex.id);
-  return (edit && edit.rest) || defaultRest(ex.name);
+  return (edit && edit.rest) || defaultRest(ex.name, program);
 }
 // A longer session was left open rather than trained
 const MAX_DURATION = 4 * 60 * 60;
@@ -1827,12 +1841,14 @@ function refreshExercise(ei) {
 }
 
 function renderWorkoutExercises() {
-  const sessionWarmup = buildWarmup(activeSession.type, activeSession.exercises);
+  // v3 fits in 45 minutes: a short warm-up, and the stretches done at home
+  const short = !!(PROGRAMS[activeSession.program] || {}).shortWarmup;
+  const sessionWarmup = buildWarmup(activeSession.type, activeSession.exercises, short);
   const sessionCooldown = sessionOf(activeSession).cooldown;
 
   // Warmup
   $('#warmup-section').innerHTML = `
-    <div class="section-label">Warm-Up (6–8 min)</div>
+    <div class="section-label">Warm-Up (${short ? '3–4' : '6–8'} min)</div>
     <div class="routine-card">
       <div class="routine-header" onclick="toggleRoutine(this)">
         <span class="name">Warm-Up for Today's Lifts</span>
@@ -1862,7 +1878,7 @@ function renderWorkoutExercises() {
 
   // Cooldown
   $('#cooldown-section').innerHTML = `
-    <div class="section-label">Cool-Down (5 min)</div>
+    <div class="section-label">${short ? 'Stretches (at home, after you finish)' : 'Cool-Down (5 min)'}</div>
     <div class="routine-card">
       <div class="routine-header" onclick="toggleRoutine(this)">
         <span class="name">Cool-Down Routine</span>
@@ -2013,6 +2029,7 @@ const SUBSTITUTES = {
   'Cable Fly (high pulley)': [{ name: 'Pec Deck' }, { name: 'Cable Fly (mid pulley)', notes: 'Staggered stance, torso upright, hug a tree at chest height.' }],
   'Arnold Press': [{ name: 'Seated Cable Lateral Raise', unilateral: true, notes: 'Seated, back upright, lead with the elbow to just below shoulder height. Not overhead.' }, { name: 'Machine Lateral Raise', notes: 'Pad on the upper arm, lift to shoulder height, controlled down.' }],
   'Cable Tricep Pushdown': [{ name: 'Single-Arm Cable Pushdown' , unilateral: true }, { name: 'Seated Dip Machine', notes: 'Back on the pad, elbows tucked, no shrug.' }],
+  'Cable Pushdown Hold': [{ name: 'Cable Tricep Pushdown', cue: 'Only after about 2 weeks with no elbow pain. Restart at 4–5 kg for 2 × 15, and stop just short of locking the elbows.' }],
   'Single-Arm Cable Pushdown': [{ name: 'Cable Tricep Pushdown' }, { name: 'Seated Dip Machine', notes: 'Back on the pad, elbows tucked, no shrug.' }],
   'Lat Pulldown': [{ name: 'Lat Pulldown (close/neutral grip)' }, { name: 'Single-Arm Cable Pulldown (kneeling)', unilateral: true, notes: 'Half-kneeling, torso tall, drive the elbow to the back pocket.' }],
   'Lat Pulldown (close/neutral grip)': [{ name: 'Lat Pulldown' }, { name: 'Single-Arm Cable Pulldown (kneeling)', unilateral: true, notes: 'Half-kneeling, torso tall, drive the elbow to the back pocket.' }],
@@ -2107,7 +2124,8 @@ function applySwap() {
   const ex = {
     id: 'live_' + Date.now(),
     name,
-    notes: cueFor(name, activeSession.program) || known.notes || '',
+    // A stand-in's cue beats the program's own wording for that lift; its notes only fill a gap
+    notes: known.cue || cueFor(name, activeSession.program) || known.notes || '',
     // A new lift or probe added on the spot is still marked as one
     probe: flags.probe,
     gated: flags.gated,
@@ -2642,7 +2660,7 @@ function editProgramExercise(id) {
   $('#prog-reps').value = ex.reps;
   $('#prog-notes').value = ex.notes;
   $('#prog-rest').value = (edit && edit.rest) || '';
-  $('#prog-rest').placeholder = `Rest (s), default ${defaultRest(ex.name)}`;
+  $('#prog-rest').placeholder = `Rest (s), default ${defaultRest(ex.name, programId)}`;
   $('#btn-prog-reset').disabled = !edit;
   $('#modal-program').classList.remove('hidden');
 }
